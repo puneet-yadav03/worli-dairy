@@ -58,7 +58,7 @@ export default function RiderRouteScreen() {
           variant="secondary"
           onPress={async () => {
             await logout.mutateAsync();
-            router.replace('/(auth)/login');
+            router.replace('/login');
           }}
         />
       </View>
@@ -79,7 +79,7 @@ export default function RiderRouteScreen() {
           title="Sync Rejections"
           message={`${rejectedCount} event(s) rejected by server. Check Sync tab.`}
           actionLabel="View"
-          onAction={() => router.push('/(rider)/sync')}
+          onAction={() => router.push('/rider/sync')}
         />
       ) : null}
 
@@ -133,7 +133,7 @@ export default function RiderRouteScreen() {
               <Pressable
                 onPress={() => {
                   if (tab === 'today' && stop.order_id) {
-                    router.push(`/(rider)/stop/${stop.order_id}` as never);
+                    router.push(`/rider/stop/${stop.order_id}` as never);
                   }
                 }}
               >
@@ -200,7 +200,7 @@ export default function RiderRouteScreen() {
                         variant="danger"
                         size="lg"
                         disabled={markNotDelivered.isPending}
-                        onPress={() => router.push(`/(rider)/stop/${stop.order_id}` as never)}
+                        onPress={() => router.push(`/rider/stop/${stop.order_id}` as never)}
                       />
                     </>
                   ) : null}

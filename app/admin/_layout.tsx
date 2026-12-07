@@ -8,14 +8,14 @@ import { LoadingView } from '@/shared/ui/Primitives';
 import { colors } from '@/shared/ui/theme';
 
 const ADMIN_NAV = [
-  { href: '/(admin)/dashboard', label: 'Dashboard', icon: 'speedometer-outline' },
-  { href: '/(admin)/demand', label: 'Demand', icon: 'stats-chart-outline' },
-  { href: '/(admin)/products', label: 'Products', icon: 'cube-outline' },
-  { href: '/(admin)/customers', label: 'Customers', icon: 'people-outline' },
-  { href: '/(admin)/riders', label: 'Riders', icon: 'bicycle-outline' },
-  { href: '/(admin)/routes', label: 'Routes', icon: 'map-outline' },
-  { href: '/(admin)/offers', label: 'Offers', icon: 'pricetag-outline' },
-  { href: '/(admin)/settings', label: 'Settings', icon: 'settings-outline' }
+  { href: '/admin/dashboard', label: 'Dashboard', icon: 'speedometer-outline' },
+  { href: '/admin/demand', label: 'Demand', icon: 'stats-chart-outline' },
+  { href: '/admin/products', label: 'Products', icon: 'cube-outline' },
+  { href: '/admin/customers', label: 'Customers', icon: 'people-outline' },
+  { href: '/admin/riders', label: 'Riders', icon: 'bicycle-outline' },
+  { href: '/admin/routes', label: 'Routes', icon: 'map-outline' },
+  { href: '/admin/offers', label: 'Offers', icon: 'pricetag-outline' },
+  { href: '/admin/settings', label: 'Settings', icon: 'settings-outline' }
 ] as const;
 
 export default function AdminLayout() {
@@ -27,9 +27,9 @@ export default function AdminLayout() {
   const router = useRouter();
 
   if (!isHydrated) return <LoadingView />;
-  if (!profile) return <Redirect href="/(auth)/login" />;
+  if (!profile) return <Redirect href="/login" />;
   if (profile.role !== 'admin') {
-    return <Redirect href={profile.role === 'rider' ? '/(rider)' : '/(consumer)'} />;
+    return <Redirect href={profile.role === 'rider' ? '/rider' : '/consumer'} />;
   }
 
   const sidebarContent = (
@@ -40,8 +40,7 @@ export default function AdminLayout() {
       </View>
       <ScrollView style={styles.navList}>
         {ADMIN_NAV.map((item) => {
-          const slug = item.href.replace('/(admin)', '');
-          const active = pathname === slug || pathname === item.href;
+          const active = pathname === item.href;
           return (
             <Pressable
               key={item.href}
@@ -66,7 +65,7 @@ export default function AdminLayout() {
           const { supabase } = await import('@/shared/lib/supabase');
           await supabase.auth.signOut();
           clear();
-          router.replace('/(auth)/login');
+          router.replace('/login');
         }}
         style={styles.logoutBtn}
       >

@@ -9,9 +9,9 @@ export default function ConsumerLayout() {
   const { isHydrated, profile } = useAuthStore();
 
   if (!isHydrated) return <LoadingView />;
-  if (!profile) return <Redirect href="/(auth)/login" />;
+  if (!profile) return <Redirect href="/login" />;
   if (profile.role !== 'consumer') {
-    return <Redirect href={profile.role === 'rider' ? '/(rider)' : '/(admin)/dashboard'} />;
+    return <Redirect href={profile.role === 'rider' ? '/rider' : '/admin/dashboard'} />;
   }
 
   return (

@@ -61,7 +61,7 @@ export default function ConsumerProfileScreen() {
         loading={logout.isPending}
         onPress={async () => {
           await logout.mutateAsync();
-          router.replace('/(auth)/login');
+          router.replace('/login');
         }}
       />
     </Screen>

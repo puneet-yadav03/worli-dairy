@@ -37,7 +37,7 @@ export default function ConsumerHomeScreen() {
           title="Low Wallet Balance"
           message={`Covers ${home.days_covered} delivery day(s). Recharge to protect your streak!`}
           actionLabel="Recharge"
-          onAction={() => router.push('/(consumer)/wallet')}
+          onAction={() => router.push('/consumer/wallet')}
         />
       ) : null}
 
@@ -49,7 +49,7 @@ export default function ConsumerHomeScreen() {
             <Text style={styles.muted}>Wallet Balance</Text>
             <Text style={styles.balance}>{formatPaise(home?.balance_paise ?? 0, true)}</Text>
           </View>
-          <Button label="Recharge" size="sm" onPress={() => router.push('/(consumer)/wallet')} />
+          <Button label="Recharge" size="sm" onPress={() => router.push('/consumer/wallet')} />
         </View>
       </Card>
 
@@ -105,7 +105,7 @@ export default function ConsumerHomeScreen() {
             label="Manage Plans"
             variant="secondary"
             size="sm"
-            onPress={() => router.push('/(consumer)/subscriptions')}
+            onPress={() => router.push('/consumer/subscriptions')}
           />
         </View>
       </Card>

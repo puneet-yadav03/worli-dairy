@@ -11,14 +11,14 @@ export default function IndexGate() {
   }
 
   if (!profile) {
-    return <Redirect href="/(auth)/login" />;
+    return <Redirect href="/login" />;
   }
 
   if (profile.role === 'rider') {
-    return <Redirect href="/(rider)" />;
+    return <Redirect href="/rider" />;
   }
   if (profile.role === 'admin') {
-    return <Redirect href="/(admin)/dashboard" />;
+    return <Redirect href="/admin/dashboard" />;
   }
-  return <Redirect href="/(consumer)" />;
+  return <Redirect href="/consumer" />;
 }

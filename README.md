@@ -90,9 +90,13 @@ eas build -p android --profile preview
 
 ## Architecture
 
-### Strict Layering
+### Strict Layering & Role Portals
 ```
-app/ (Expo Router screens)
+app/ (Expo Router — explicit non-colliding role namespaces)
+  ├─ /login          (Consumer | Rider | Admin Web portal tabs; defaults Admin on Web, Consumer on Mobile)
+  ├─ /consumer/*     (Consumer App: Home, Plans, Wallet, Calendar, Offers, Profile)
+  ├─ /rider/*        (Rider App: Route, Load, Stop Detail, Offline Sync)
+  └─ /admin/*        (Admin Web Console: Dashboard, Demand, Products, Customers, Riders, Routes, Offers, Settings)
   └─▶ src/features/*/hooks/       (TanStack Query + 10s polling on visible screens)
         └─▶ src/features/*/services/    (Orchestration & mapping)
               └─▶ src/features/*/repositories/ (ONLY files importing supabase; Zod-parsed)

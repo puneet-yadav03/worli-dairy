@@ -15,9 +15,9 @@ export default function RiderLayout() {
   const { isHydrated, profile } = useAuthStore();
 
   if (!isHydrated) return <LoadingView dark />;
-  if (!profile) return <Redirect href="/(auth)/login" />;
+  if (!profile) return <Redirect href="/login" />;
   if (profile.role !== 'rider') {
-    return <Redirect href={profile.role === 'admin' ? '/(admin)/dashboard' : '/(consumer)'} />;
+    return <Redirect href={profile.role === 'admin' ? '/admin/dashboard' : '/consumer'} />;
   }
 
   return (

@@ -56,7 +56,7 @@ export default function ConsumerOffersScreen() {
               <Button
                 label={isIntro ? 'Browse Milk Plans' : 'Recharge Wallet'}
                 variant="outline"
-                onPress={() => router.push(isIntro ? '/(consumer)/subscriptions' : '/(consumer)/wallet')}
+                onPress={() => router.push(isIntro ? '/consumer/subscriptions' : '/consumer/wallet')}
               />
             </Card>
           );
