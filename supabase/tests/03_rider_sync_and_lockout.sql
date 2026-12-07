@@ -34,7 +34,9 @@ BEGIN
   INSERT INTO public.products (id, name, category, unit_label, price_paise, is_active)
   VALUES (v_prod, 'Sync Milk', 'milk', '500 ml', 6000, true);
 
-  INSERT INTO public.day_locks (delivery_date, locked_at) VALUES (v_today, now()) ON CONFLICT (delivery_date) DO NOTHING;
+  INSERT INTO public.day_locks (delivery_date, locked_at, finalized_at)
+  VALUES (v_today, now(), NULL)
+  ON CONFLICT (delivery_date) DO UPDATE SET finalized_at = NULL;
 
   INSERT INTO public.orders (id, customer_id, delivery_date, route_id, status, gross_paise)
   VALUES
