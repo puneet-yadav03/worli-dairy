@@ -27,6 +27,11 @@ if (!SUPABASE_URL || !SERVICE_KEY) {
   process.exit(1);
 }
 
+// Node 20 lacks global WebSocket; seed.ts only uses HTTP/PostgREST/Auth Admin API
+if (typeof (globalThis as Record<string, unknown>).WebSocket === 'undefined') {
+  (globalThis as Record<string, unknown>).WebSocket = class {};
+}
+
 const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false }
 });
