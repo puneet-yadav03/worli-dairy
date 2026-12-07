@@ -34,7 +34,7 @@ All accounts use Mock OTP **`123456`** (available via quick-fill chips on the lo
 
 ## Links
 
-- **Repository:** *(Set upon push)*
+- **Repository:** https://github.com/puneet-yadav03/worli-dairy
 - **Admin Web URL (Vercel):** *(Deploy via `npx expo export -p web` → Vercel)*
 - **Android Preview APK (EAS):** *(Build via `eas build -p android --profile preview`)*
 
