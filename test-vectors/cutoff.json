@@ -1,0 +1,38 @@
+[
+  {
+    "name": "19:59:59 IST before default 20:00 cutoff gives tomorrow (+1)",
+    "nowUtc": "2026-12-07T14:29:59Z",
+    "cutoffTime": "20:00",
+    "expectedDate": "2026-12-08"
+  },
+  {
+    "name": "20:00:00 IST at exact default 20:00 cutoff gives day after (+2)",
+    "nowUtc": "2026-12-07T14:30:00Z",
+    "cutoffTime": "20:00",
+    "expectedDate": "2026-12-09"
+  },
+  {
+    "name": "00:30:00 IST after midnight still gives +1 (today already locked)",
+    "nowUtc": "2026-12-07T19:00:00Z",
+    "cutoffTime": "20:00",
+    "expectedDate": "2026-12-09"
+  },
+  {
+    "name": "00:30:00 IST on 2026-12-08 (UTC 2026-12-07T19:00:00Z) gives 2026-12-09",
+    "nowUtc": "2026-12-07T19:00:00Z",
+    "cutoffTime": "20:00",
+    "expectedDate": "2026-12-09"
+  },
+  {
+    "name": "Configurable cutoff 18:00 at 18:05 IST gives +2",
+    "nowUtc": "2026-12-07T12:35:00Z",
+    "cutoffTime": "18:00",
+    "expectedDate": "2026-12-09"
+  },
+  {
+    "name": "Configurable cutoff 22:00 at 21:30 IST gives +1",
+    "nowUtc": "2026-12-07T16:00:00Z",
+    "cutoffTime": "22:00",
+    "expectedDate": "2026-12-08"
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "kind": "recharge_bonus",
+    "amountPaise": 200000,
+    "minRechargePaise": 200000,
+    "bonusPaise": 10000,
+    "expectedBonusPaise": 10000
+  },
+  {
+    "kind": "recharge_bonus",
+    "amountPaise": 199900,
+    "minRechargePaise": 200000,
+    "bonusPaise": 10000,
+    "expectedBonusPaise": 0
+  },
+  {
+    "kind": "intro_price",
+    "unitPricePaise": 6000,
+    "quantity": 3,
+    "introUnitPricePaise": 100,
+    "maxUnitsPerDay": 2,
+    "expectedDiscountPaise": 11800
+  }
+]

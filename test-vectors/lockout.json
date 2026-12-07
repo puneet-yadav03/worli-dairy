@@ -1,0 +1,80 @@
+[
+  {
+    "name": "06:59:59 IST online before 07:00 lockout is allowed",
+    "deliveryDate": "2026-12-07",
+    "lockoutTime": "07:00",
+    "receivedAtUtc": "2026-12-07T01:29:59Z",
+    "anchorServerTimeUtc": null,
+    "elapsedMs": null,
+    "syncGraceMinutes": 180,
+    "anchorMaxAgeMinutes": 360,
+    "expectedAllowed": true,
+    "expectedVerification": "online",
+    "expectedCode": "OK"
+  },
+  {
+    "name": "07:00:00 IST online without anchor is LOCKED_OUT",
+    "deliveryDate": "2026-12-07",
+    "lockoutTime": "07:00",
+    "receivedAtUtc": "2026-12-07T01:30:00Z",
+    "anchorServerTimeUtc": null,
+    "elapsedMs": null,
+    "syncGraceMinutes": 180,
+    "anchorMaxAgeMinutes": 360,
+    "expectedAllowed": false,
+    "expectedVerification": null,
+    "expectedCode": "LOCKED_OUT"
+  },
+  {
+    "name": "Anchored 06:55 IST synced at 07:20 IST is accepted",
+    "deliveryDate": "2026-12-07",
+    "lockoutTime": "07:00",
+    "receivedAtUtc": "2026-12-07T01:50:00Z",
+    "anchorServerTimeUtc": "2026-12-07T00:30:00Z",
+    "elapsedMs": 3300000,
+    "syncGraceMinutes": 180,
+    "anchorMaxAgeMinutes": 360,
+    "expectedAllowed": true,
+    "expectedVerification": "anchored",
+    "expectedCode": "OK"
+  },
+  {
+    "name": "Anchored 07:05 IST synced at 07:20 IST is LOCKED_OUT",
+    "deliveryDate": "2026-12-07",
+    "lockoutTime": "07:00",
+    "receivedAtUtc": "2026-12-07T01:50:00Z",
+    "anchorServerTimeUtc": "2026-12-07T00:30:00Z",
+    "elapsedMs": 3900000,
+    "syncGraceMinutes": 180,
+    "anchorMaxAgeMinutes": 360,
+    "expectedAllowed": false,
+    "expectedVerification": null,
+    "expectedCode": "LOCKED_OUT"
+  },
+  {
+    "name": "Anchored 06:55 IST synced at 10:05 IST (after 180m grace) is GRACE_EXPIRED",
+    "deliveryDate": "2026-12-07",
+    "lockoutTime": "07:00",
+    "receivedAtUtc": "2026-12-07T04:35:00Z",
+    "anchorServerTimeUtc": "2026-12-07T00:30:00Z",
+    "elapsedMs": 3300000,
+    "syncGraceMinutes": 180,
+    "anchorMaxAgeMinutes": 360,
+    "expectedAllowed": false,
+    "expectedVerification": null,
+    "expectedCode": "GRACE_EXPIRED"
+  },
+  {
+    "name": "Negative elapsedMs (rebooted device) after lockout is UNVERIFIED_TIME",
+    "deliveryDate": "2026-12-07",
+    "lockoutTime": "07:00",
+    "receivedAtUtc": "2026-12-07T01:50:00Z",
+    "anchorServerTimeUtc": "2026-12-07T00:30:00Z",
+    "elapsedMs": -500,
+    "syncGraceMinutes": 180,
+    "anchorMaxAgeMinutes": 360,
+    "expectedAllowed": false,
+    "expectedVerification": null,
+    "expectedCode": "UNVERIFIED_TIME"
+  }
+]

@@ -1,0 +1,6 @@
+[
+  { "paise": 6000, "showDecimals": false, "expected": "₹60" },
+  { "paise": 6050, "showDecimals": false, "expected": "₹60.50" },
+  { "paise": -15000, "showDecimals": false, "expected": "-₹150" },
+  { "paise": 200000, "showDecimals": true, "expected": "₹2,000.00" }
+]
