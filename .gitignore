@@ -42,3 +42,8 @@ yarn-error.*
 # Supabase local temp
 supabase/.temp/
 supabase/.branches/
+
+# Vercel link
+.vercel/
+
+.vercel
