@@ -1,9 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, Tabs } from 'expo-router';
 import React from 'react';
+import { useRiderSyncRuntime } from '@/features/rider/hooks/useRider';
 import { useAuthStore } from '@/shared/state/authStore';
 import { LoadingView } from '@/shared/ui/Primitives';
 import { colors } from '@/shared/ui/theme';
+
+function RiderSyncRunner() {
+  useRiderSyncRuntime();
+  return null;
+}
 
 export default function RiderLayout() {
   const { isHydrated, profile } = useAuthStore();
@@ -15,7 +21,9 @@ export default function RiderLayout() {
   }
 
   return (
-    <Tabs
+    <>
+      <RiderSyncRunner />
+      <Tabs
       screenOptions={{
         headerStyle: { backgroundColor: colors.riderSurface },
         headerTintColor: colors.riderText,
@@ -56,5 +64,6 @@ export default function RiderLayout() {
         }}
       />
     </Tabs>
+    </>
   );
 }
