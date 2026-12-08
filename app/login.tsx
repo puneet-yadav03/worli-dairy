@@ -1,11 +1,20 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLoginMutation } from '@/features/auth/hooks/useAuth';
 import { useAuthStore } from '@/shared/state/authStore';
 import { UserRole } from '@/shared/types/database';
-import { Badge, Banner, Button, Card, Field, Screen } from '@/shared/ui/Primitives';
-import { colors, spacing } from '@/shared/ui/theme';
+import {
+  Badge,
+  Banner,
+  Button,
+  Card,
+  Field,
+  Screen,
+  SegmentedControl
+} from '@/shared/ui/Primitives';
+import { colors, heroShadow, radii, spacing } from '@/shared/ui/theme';
 
 const PORTALS: Record<
   UserRole,
@@ -13,13 +22,15 @@ const PORTALS: Record<
     title: string;
     subtitle: string;
     badge: string;
+    icon: keyof typeof Ionicons.glyphMap;
     accounts: { label: string; phone: string }[];
   }
 > = {
   consumer: {
     title: 'Consumer App',
-    subtitle: 'Manage daily milk plans, skips, calendar & wallet',
+    subtitle: 'Daily milk plans, skips, calendar & wallet',
     badge: 'Mobile + Web',
+    icon: 'home',
     accounts: [
       { label: 'Active Consumer', phone: '+919000000001' },
       { label: 'New Consumer (₹0)', phone: '+919000000099' }
@@ -27,8 +38,9 @@ const PORTALS: Record<
   },
   rider: {
     title: 'Rider App',
-    subtitle: 'Morning delivery route, load summary & offline proof sync',
+    subtitle: 'Morning delivery route, crates & offline proof',
     badge: 'Android App',
+    icon: 'bicycle',
     accounts: [
       { label: 'Rider 1 (Worli)', phone: '+919100000001' },
       { label: 'Rider 2 (Lower Parel)', phone: '+919100000002' }
@@ -36,8 +48,9 @@ const PORTALS: Record<
   },
   admin: {
     title: 'Admin Console',
-    subtitle: 'Live operations, demand sheet, routes, offers & settings',
+    subtitle: 'Live operations, demand sheet, routes & offers',
     badge: 'Web Panel',
+    icon: 'speedometer',
     accounts: [{ label: 'Worli Admin', phone: '+919200000001' }]
   }
 };
@@ -78,31 +91,30 @@ export default function LoginScreen() {
   const activePortal = PORTALS[portal];
 
   return (
-    <Screen style={styles.container}>
-      <View style={styles.header}>
+    <Screen maxWidth={460} style={styles.container}>
+      <View style={styles.brandHero}>
+        <View style={[styles.logoBadge, heroShadow]}>
+          <Ionicons name="water" size={28} color="#FFFFFF" />
+        </View>
         <Text style={styles.title}>Worli Dairy</Text>
-        <Text style={styles.subtitle}>Fresh milk by 7:00 AM daily</Text>
+        <Text style={styles.subtitle}>Farm-fresh milk delivered before 7:00 AM IST</Text>
       </View>
 
-      <View style={styles.portalTabs}>
-        {(['consumer', 'rider', 'admin'] as const).map((role) => {
-          const active = portal === role;
-          return (
-            <Pressable
-              key={role}
-              onPress={() => selectPortal(role)}
-              style={[styles.portalTab, active && styles.portalTabActive]}
-            >
-              <Text style={[styles.portalTabText, active && styles.portalTabTextActive]}>
-                {role === 'consumer' ? 'Consumer' : role === 'rider' ? 'Rider' : 'Admin Web'}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <SegmentedControl
+        value={portal}
+        onChange={selectPortal}
+        options={[
+          { value: 'consumer', label: 'Consumer' },
+          { value: 'rider', label: 'Rider' },
+          { value: 'admin', label: 'Admin Web' }
+        ]}
+      />
 
       <Card style={styles.card}>
         <View style={styles.cardHeader}>
+          <View style={styles.portalIconWrap}>
+            <Ionicons name={activePortal.icon} size={20} color={colors.primary} />
+          </View>
           <View style={styles.flex1}>
             <Text style={styles.cardTitle}>{activePortal.title}</Text>
             <Text style={styles.cardSub}>{activePortal.subtitle}</Text>
@@ -119,6 +131,7 @@ export default function LoginScreen() {
 
         <Field
           label="Phone Number"
+          leftIcon="call-outline"
           value={phone}
           onChangeText={setPhone}
           placeholder="+919000000001"
@@ -126,7 +139,8 @@ export default function LoginScreen() {
           autoCapitalize="none"
         />
         <Field
-          label="OTP (Assessment test OTP: 123456)"
+          label="One-Time Password (Demo: 123456)"
+          leftIcon="key-outline"
           value={otp}
           onChangeText={setOtp}
           placeholder="123456"
@@ -134,34 +148,39 @@ export default function LoginScreen() {
           maxLength={6}
         />
 
-        {loginMutation.error ? (
-          <Banner tone="danger" message={loginMutation.error.message} />
-        ) : null}
+        {loginMutation.error ? <Banner tone="danger" message={loginMutation.error.message} /> : null}
 
         <Button
           label={`Sign in to ${activePortal.title}`}
+          leftIcon="arrow-forward"
           onPress={handleLogin}
           loading={loginMutation.isPending}
           size="lg"
         />
       </Card>
 
-      <Card>
-        <Text style={styles.quickTitle}>Test Accounts for {activePortal.title} (OTP: 123456)</Text>
+      <Card style={styles.quickCard}>
+        <View style={styles.quickHeader}>
+          <Ionicons name="flash-outline" size={16} color={colors.primary} />
+          <Text style={styles.quickTitle}>Quick Test Accounts · OTP 123456</Text>
+        </View>
         <View style={styles.quickGrid}>
-          {activePortal.accounts.map((acc) => (
-            <Pressable
-              key={acc.phone}
-              onPress={() => {
-                setPhone(acc.phone);
-                setOtp('123456');
-              }}
-              style={[styles.quickChip, phone === acc.phone && styles.quickChipActive]}
-            >
-              <Text style={styles.quickLabel}>{acc.label}</Text>
-              <Text style={styles.quickPhone}>{acc.phone}</Text>
-            </Pressable>
-          ))}
+          {activePortal.accounts.map((acc) => {
+            const selected = phone === acc.phone;
+            return (
+              <Pressable
+                key={acc.phone}
+                onPress={() => {
+                  setPhone(acc.phone);
+                  setOtp('123456');
+                }}
+                style={[styles.quickChip, selected && styles.quickChipActive]}
+              >
+                <Text style={[styles.quickLabel, selected && styles.quickLabelActive]}>{acc.label}</Text>
+                <Text style={styles.quickPhone}>{acc.phone}</Text>
+              </Pressable>
+            );
+          })}
         </View>
       </Card>
     </Screen>
@@ -170,55 +189,52 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   container: {
-    maxWidth: 480,
-    width: '100%',
-    alignSelf: 'center',
+    paddingTop: 32
+  },
+  brandHero: { alignItems: 'center', marginBottom: spacing.sm },
+  logoBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: 40
+    marginBottom: spacing.sm
   },
-  header: { alignItems: 'center', marginBottom: spacing.sm },
-  title: { fontSize: 30, fontWeight: '800', color: colors.primary },
-  subtitle: { fontSize: 14, color: colors.textMuted, marginTop: 4 },
-  portalTabs: {
-    flexDirection: 'row',
-    backgroundColor: colors.surfaceAlt,
-    borderRadius: 12,
-    padding: 4,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: 4
-  },
-  portalTab: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 8,
-    alignItems: 'center'
-  },
-  portalTabActive: {
-    backgroundColor: colors.primary
-  },
-  portalTabText: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
-  portalTabTextActive: { color: '#FFFFFF' },
+  title: { fontSize: 28, fontWeight: '900', color: colors.text, letterSpacing: -0.5 },
+  subtitle: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
   card: { gap: spacing.md },
-  cardHeader: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  portalIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.md,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
   flex1: { flex: 1 },
-  cardTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
-  cardSub: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
-  quickTitle: { fontSize: 13, fontWeight: '700', color: colors.textMuted },
+  cardTitle: { fontSize: 17, fontWeight: '800', color: colors.text },
+  cardSub: { fontSize: 12, color: colors.textMuted, marginTop: 1 },
+  quickCard: { backgroundColor: colors.surfaceAlt },
+  quickHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  quickTitle: { fontSize: 12, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase' },
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   quickChip: {
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    backgroundColor: colors.surfaceAlt,
-    minWidth: '47%'
+    borderColor: colors.borderStrong,
+    borderRadius: radii.md,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: colors.surface,
+    minWidth: '47%',
+    flex: 1
   },
   quickChipActive: {
     borderColor: colors.primary,
     backgroundColor: colors.primaryLight
   },
-  quickLabel: { fontSize: 12, fontWeight: '700', color: colors.text },
-  quickPhone: { fontSize: 11, color: colors.textMuted, marginTop: 2 }
+  quickLabel: { fontSize: 13, fontWeight: '700', color: colors.text },
+  quickLabelActive: { color: colors.primary },
+  quickPhone: { fontSize: 12, color: colors.textMuted, marginTop: 2, fontVariant: ['tabular-nums'] }
 });

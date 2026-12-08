@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -12,8 +13,18 @@ import { openGoogleMapsNavigation } from '@/features/rider/services/riderService
 import { getPendingMapByOrder } from '@/offline/outbox';
 import { formatTime12h } from '@/shared/lib/time';
 import { useOfflineStore } from '@/shared/state/offlineStore';
-import { Badge, Banner, Button, Card, EmptyState, LoadingView, Screen } from '@/shared/ui/Primitives';
-import { colors, spacing } from '@/shared/ui/theme';
+import {
+  Badge,
+  Banner,
+  Button,
+  Card,
+  EmptyState,
+  LoadingView,
+  ProgressBar,
+  Screen,
+  SegmentedControl
+} from '@/shared/ui/Primitives';
+import { colors, radii, spacing } from '@/shared/ui/theme';
 
 export default function RiderRouteScreen() {
   const router = useRouter();
@@ -33,35 +44,55 @@ export default function RiderRouteScreen() {
 
   const isLockedOut = todayRoute?.is_locked_out ?? false;
   const stops = tab === 'today' ? todayRoute?.stops ?? [] : previewRoute?.stops ?? [];
+  const todayStops = todayRoute?.stops ?? [];
+  const doneCount = todayStops.filter((s) => {
+    const outbox = s.order_id ? pendingMap[s.order_id] : undefined;
+    const st = outbox ? outbox.action : s.status;
+    return st !== 'scheduled';
+  }).length;
 
   return (
-    <Screen dark>
-      <View style={styles.topRow}>
-        <Pressable
-          onPress={() => setTab('today')}
-          style={[styles.modeBtn, tab === 'today' && styles.modeBtnActive]}
-        >
-          <Text style={styles.modeText}>Today ({todayRoute?.stops.length ?? 0})</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            setTab('tomorrow');
-            void refetchPreview();
-          }}
-          style={[styles.modeBtn, tab === 'tomorrow' && styles.modeBtnActive]}
-        >
-          <Text style={styles.modeText}>Tomorrow Preview</Text>
-        </Pressable>
-        <Button
-          label="Exit"
-          size="sm"
-          variant="secondary"
-          onPress={async () => {
-            await logout.mutateAsync();
-            router.replace('/login');
-          }}
+    <Screen dark maxWidth={680}>
+      <Card dark>
+        <View style={styles.between}>
+          <View>
+            <Text style={styles.shiftTitle}>Morning Shift · {todayRoute?.delivery_date ?? ''}</Text>
+            <Text style={styles.muted}>
+              {doneCount} / {todayStops.length} stops completed · Lockout {formatTime12h(todayRoute?.lockout_time ?? '07:00')}
+            </Text>
+          </View>
+          <View style={styles.topBadges}>
+            <Badge dark label={isConnected ? 'ONLINE' : 'OFFLINE'} tone={isConnected ? 'success' : 'warning'} />
+            <Button
+              label="Exit"
+              size="sm"
+              variant="secondary"
+              onPress={async () => {
+                await logout.mutateAsync();
+                router.replace('/login');
+              }}
+            />
+          </View>
+        </View>
+        <ProgressBar
+          progress={todayStops.length > 0 ? doneCount / todayStops.length : 0}
+          color={colors.riderSuccess}
+          trackColor={colors.riderSurfaceAlt}
         />
-      </View>
+      </Card>
+
+      <SegmentedControl
+        dark
+        value={tab}
+        onChange={(next) => {
+          setTab(next);
+          if (next === 'tomorrow') void refetchPreview();
+        }}
+        options={[
+          { value: 'today', label: `Today (${todayStops.length})` },
+          { value: 'tomorrow', label: 'Tomorrow Preview' }
+        ]}
+      />
 
       {!isConnected ? (
         <Banner
@@ -109,6 +140,7 @@ export default function RiderRouteScreen() {
       {stops.length === 0 ? (
         <EmptyState
           dark
+          icon="navigate-outline"
           title="No stops"
           message={tab === 'today' ? 'No deliveries scheduled for your route today.' : 'No scheduled stops for tomorrow.'}
         />
@@ -128,8 +160,15 @@ export default function RiderRouteScreen() {
                 ? 'danger'
                 : 'info';
 
+          const accent =
+            displayStatus === 'delivered'
+              ? colors.riderSuccess
+              : displayStatus === 'not_delivered' || displayStatus === 'rejected'
+                ? colors.riderDanger
+                : colors.riderPrimary;
+
           return (
-            <Card dark key={stop.order_id ?? stop.customer_id}>
+            <Card dark accentColor={accent} key={stop.order_id ?? stop.customer_id}>
               <Pressable
                 onPress={() => {
                   if (tab === 'today' && stop.order_id) {
@@ -138,9 +177,12 @@ export default function RiderRouteScreen() {
                 }}
               >
                 <View style={styles.between}>
-                  <Text style={styles.seq}>
-                    #{stop.seq} · {stop.customer_name}
-                  </Text>
+                  <View style={styles.seqRow}>
+                    <View style={styles.seqBadge}>
+                      <Text style={styles.seqNum}>{stop.seq}</Text>
+                    </View>
+                    <Text style={styles.custName}>{stop.customer_name}</Text>
+                  </View>
                   <Badge
                     dark
                     tone={statusTone}
@@ -149,15 +191,21 @@ export default function RiderRouteScreen() {
                 </View>
 
                 <Text style={styles.addr}>{stop.address || 'Address pending'}</Text>
+
                 {stop.instructions ? (
-                  <Text style={styles.instr}>Note: {stop.instructions}</Text>
+                  <View style={styles.instrBox}>
+                    <Ionicons name="information-circle" size={15} color={colors.riderWarning} />
+                    <Text style={styles.instr}>{stop.instructions}</Text>
+                  </View>
                 ) : null}
 
-                <View style={styles.itemsBox}>
+                <View style={styles.itemsWrap}>
                   {stop.items.map((it, idx) => (
-                    <Text key={idx} style={styles.itemText}>
-                      • {it.product_name} ({it.unit_label}) × {it.quantity}
-                    </Text>
+                    <View key={idx} style={styles.itemPill}>
+                      <Text style={styles.itemText}>
+                        {it.product_name} {it.unit_label} × {it.quantity}
+                      </Text>
+                    </View>
                   ))}
                 </View>
               </Pressable>
@@ -170,7 +218,8 @@ export default function RiderRouteScreen() {
                 <View style={styles.btnRow}>
                   {stop.lat != null && stop.lng != null ? (
                     <Button
-                      label="Navigate"
+                      label="Nav"
+                      leftIcon="navigate-outline"
                       variant="outline"
                       size="lg"
                       onPress={() => void openGoogleMapsNavigation(stop.lat!, stop.lng!)}
@@ -182,6 +231,7 @@ export default function RiderRouteScreen() {
                       <View style={styles.flex1}>
                         <Button
                           label="Delivered"
+                          leftIcon="checkmark-circle-outline"
                           variant="success"
                           size="lg"
                           disabled={isLockedOut || markDelivered.isPending}
@@ -197,6 +247,7 @@ export default function RiderRouteScreen() {
                       </View>
                       <Button
                         label="Failed"
+                        leftIcon="close-circle-outline"
                         variant="danger"
                         size="lg"
                         disabled={markNotDelivered.isPending}
@@ -215,27 +266,45 @@ export default function RiderRouteScreen() {
 }
 
 const styles = StyleSheet.create({
-  topRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  modeBtn: {
-    flex: 1,
-    backgroundColor: colors.riderSurface,
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  shiftTitle: { color: colors.riderText, fontSize: 16, fontWeight: '800' },
+  topBadges: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  muted: { color: colors.riderMuted, fontSize: 12, marginTop: 2 },
+  seqRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 },
+  seqBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.riderSurfaceAlt,
     borderWidth: 1,
     borderColor: colors.riderBorder,
-    borderRadius: 10,
-    paddingVertical: 10,
-    alignItems: 'center'
+    alignItems: 'center',
+    justifyContent: 'center'
   },
-  modeBtnActive: {
-    borderColor: colors.riderPrimary,
-    backgroundColor: '#1E3A5F'
+  seqNum: { color: colors.riderPrimary, fontSize: 13, fontWeight: '900' },
+  custName: { color: colors.riderText, fontSize: 17, fontWeight: '800', flex: 1 },
+  addr: { color: colors.riderMuted, fontSize: 13, marginTop: 8, lineHeight: 18 },
+  instrBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#2B1F09',
+    borderRadius: radii.sm,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    marginTop: 8
   },
-  modeText: { color: colors.riderText, fontSize: 13, fontWeight: '700' },
-  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  seq: { color: colors.riderText, fontSize: 17, fontWeight: '800', flex: 1 },
-  addr: { color: colors.riderMuted, fontSize: 13, marginTop: 4 },
-  instr: { color: colors.riderWarning, fontSize: 13, fontWeight: '600', marginTop: 4 },
-  itemsBox: { marginTop: 8, gap: 2 },
-  itemText: { color: colors.riderText, fontSize: 15, fontWeight: '700' },
+  instr: { color: '#FCD34D', fontSize: 13, fontWeight: '600', flex: 1 },
+  itemsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  itemPill: {
+    backgroundColor: colors.riderSurfaceAlt,
+    borderRadius: radii.sm,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderColor: colors.riderBorder
+  },
+  itemText: { color: colors.riderText, fontSize: 14, fontWeight: '700' },
   rejectMsg: { color: colors.riderDanger, fontSize: 12, fontWeight: '700', marginTop: 4 },
   btnRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
   flex1: { flex: 1 }

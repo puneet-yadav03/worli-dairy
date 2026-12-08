@@ -1,5 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useCatalogue } from '@/features/catalog/hooks/useCatalog';
 import { Product } from '@/features/catalog/schemas/catalogSchemas';
 import {
@@ -15,8 +16,21 @@ import {
 import { formatCutoffBanner } from '@/features/subscriptions/services/subscriptionService';
 import { formatPaise } from '@/shared/lib/money';
 import { addDaysToDateStr, todayIstDateStr } from '@/shared/lib/time';
-import { Badge, Banner, Button, Card, EmptyState, Field, LoadingView, Screen } from '@/shared/ui/Primitives';
-import { colors, spacing } from '@/shared/ui/theme';
+import {
+  Badge,
+  Banner,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  LoadingView,
+  ModalSheet,
+  PageHeader,
+  QtyStepper,
+  Screen,
+  SegmentedControl
+} from '@/shared/ui/Primitives';
+import { colors, radii, spacing } from '@/shared/ui/theme';
 
 const WEEKDAY_LABELS = [
   { day: 1, label: 'M' },
@@ -29,6 +43,8 @@ const WEEKDAY_LABELS = [
 ];
 
 export default function ConsumerSubscriptionsScreen() {
+  const { width } = useWindowDimensions();
+  const isWide = width >= 720;
   const { data: subsData, isLoading: subsLoading } = useMySubscriptions();
   const { data: products, isLoading: catLoading } = useCatalogue();
 
@@ -39,9 +55,10 @@ export default function ConsumerSubscriptionsScreen() {
   const pauseRange = usePauseRange();
   const addAddon = useAddOneTimeAddon();
 
+  const [tab, setTab] = useState<'plans' | 'catalogue' | 'extras'>('plans');
   const [bannerMsg, setBannerMsg] = useState<{ text: string; tone: 'success' | 'warning' | 'danger' } | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [subQty, setSubQty] = useState('1');
+  const [subQty, setSubQty] = useState(1);
   const [freq, setFreq] = useState<'daily' | 'alternate' | 'weekdays'>('daily');
   const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [startDate, setStartDate] = useState('');
@@ -53,8 +70,7 @@ export default function ConsumerSubscriptionsScreen() {
   const [addonQty, setAddonQty] = useState('1');
   const [addonDate, setAddonDate] = useState(tomorrow);
 
-  const parsedSubQty = Math.max(1, parseInt(subQty, 10) || 1);
-  const { data: offerPreview } = usePreviewSubscriptionOffer(selectedProduct?.id ?? null, parsedSubQty);
+  const { data: offerPreview } = usePreviewSubscriptionOffer(selectedProduct?.id ?? null, subQty);
 
   if (subsLoading || catLoading) {
     return <LoadingView label="Loading plans & catalogue..." />;
@@ -74,13 +90,14 @@ export default function ConsumerSubscriptionsScreen() {
     try {
       const res = await createSub.mutateAsync({
         productId: selectedProduct.id,
-        quantity: parsedSubQty,
+        quantity: subQty,
         frequency: freq,
         weekdays: freq === 'weekdays' ? weekdays : [],
         startDate: startDate || earliest
       });
       showResultBanner(res);
       setSelectedProduct(null);
+      setTab('plans');
     } catch (e) {
       setBannerMsg({ text: e instanceof Error ? e.message : 'Failed to subscribe', tone: 'danger' });
     }
@@ -88,288 +105,363 @@ export default function ConsumerSubscriptionsScreen() {
 
   return (
     <Screen>
+      <PageHeader
+        title="Plans & Catalogue"
+        subtitle={`Earliest editable date: ${earliest} · Cut-off ${subsData?.cutoff_time ?? '20:00'} IST`}
+        right={<Badge label={`${subsData?.subscriptions.length ?? 0} Active`} tone="primary" />}
+      />
+
       {bannerMsg ? <Banner tone={bannerMsg.tone} message={bannerMsg.text} /> : null}
 
-      <Card>
-        <Text style={styles.sectionTitle}>Quick Delivery Controls</Text>
-        <Text style={styles.hint}>
-          Earliest editable date: {earliest} (Cut-off: {subsData?.cutoff_time ?? '20:00'} IST)
-        </Text>
-        <Button
-          label={`Skip Tomorrow (${tomorrow})`}
-          variant="outline"
-          loading={skipDay.isPending}
-          onPress={async () => {
-            try {
-              const res = await skipDay.mutateAsync(tomorrow);
-              showResultBanner(res);
-            } catch (e) {
-              setBannerMsg({ text: e instanceof Error ? e.message : 'Skip failed', tone: 'danger' });
-            }
-          }}
-        />
+      <SegmentedControl
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'plans', label: `My Plans (${subsData?.subscriptions.length ?? 0})` },
+          { value: 'catalogue', label: `Catalogue (${products?.length ?? 0})` },
+          { value: 'extras', label: 'Skip & Pause' }
+        ]}
+      />
 
-        <View style={styles.divider} />
-        <Text style={styles.subTitle}>Vacation Pause</Text>
-        <View style={styles.row}>
-          <View style={styles.flex1}>
-            <Field label="From (YYYY-MM-DD)" value={pauseFrom} onChangeText={setPauseFrom} />
-          </View>
-          <View style={styles.flex1}>
-            <Field label="To (YYYY-MM-DD)" value={pauseTo} onChangeText={setPauseTo} />
-          </View>
-        </View>
-        <Button
-          label="Pause Deliveries"
-          variant="secondary"
-          loading={pauseRange.isPending}
-          onPress={async () => {
-            try {
-              const res = await pauseRange.mutateAsync({ dateFrom: pauseFrom, dateTo: pauseTo });
-              showResultBanner(res);
-            } catch (e) {
-              setBannerMsg({ text: e instanceof Error ? e.message : 'Pause failed', tone: 'danger' });
-            }
-          }}
-        />
+      {tab === 'plans' ? (
+        <>
+          {(subsData?.subscriptions.length ?? 0) === 0 ? (
+            <EmptyState
+              icon="repeat-outline"
+              title="No active subscriptions"
+              message="Switch to the Catalogue tab to start your daily milk delivery."
+            />
+          ) : (
+            subsData?.subscriptions.map((sub) => (
+              <Card key={sub.id}>
+                <View style={styles.between}>
+                  <View style={styles.rowCenter}>
+                    <View style={styles.prodIcon}>
+                      <Ionicons
+                        name={sub.category === 'milk' ? 'water' : 'nutrition'}
+                        size={20}
+                        color={colors.primary}
+                      />
+                    </View>
+                    <View style={styles.flex1}>
+                      <Text style={styles.prodName}>
+                        {sub.product_name} · {sub.unit_label}
+                      </Text>
+                      <Text style={styles.hint}>
+                        {formatPaise(sub.price_paise)} / unit · {sub.frequency.toUpperCase()} · from {sub.start_date}
+                      </Text>
+                      {sub.next_quantity && sub.next_quantity_from ? (
+                        <Text style={styles.pendingQty}>
+                          Changing to {sub.next_quantity} units from {sub.next_quantity_from}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </View>
+                  <QtyStepper
+                    value={sub.quantity}
+                    disabled={updateQty.isPending}
+                    onDecrement={async () => {
+                      const res = await updateQty.mutateAsync({
+                        id: sub.id,
+                        quantity: Math.max(1, sub.quantity - 1)
+                      });
+                      showResultBanner(res);
+                    }}
+                    onIncrement={async () => {
+                      const res = await updateQty.mutateAsync({
+                        id: sub.id,
+                        quantity: sub.quantity + 1
+                      });
+                      showResultBanner(res);
+                    }}
+                  />
+                </View>
 
-        <View style={styles.divider} />
-        <Text style={styles.subTitle}>One-Time Add-on</Text>
-        <View style={styles.chipWrap}>
-          {(products ?? []).slice(0, 6).map((p) => (
-            <Pressable
-              key={p.id}
-              onPress={() => setAddonProductId(p.id)}
-              style={[styles.chip, addonProductId === p.id && styles.chipActive]}
-            >
-              <Text style={[styles.chipText, addonProductId === p.id && styles.chipTextActive]}>
-                {p.name} ({p.unit_label})
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        <View style={styles.row}>
-          <View style={styles.flex1}>
-            <Field label="Qty" value={addonQty} onChangeText={setAddonQty} keyboardType="number-pad" />
-          </View>
-          <View style={styles.flex1}>
-            <Field label="Date (YYYY-MM-DD)" value={addonDate} onChangeText={setAddonDate} />
-          </View>
-        </View>
-        <Button
-          label="Add One-Time Extra"
-          variant="secondary"
-          disabled={!addonProductId}
-          loading={addAddon.isPending}
-          onPress={async () => {
-            try {
-              const res = await addAddon.mutateAsync({
-                productId: addonProductId,
-                quantity: Math.max(1, parseInt(addonQty, 10) || 1),
-                targetDate: addonDate
-              });
-              showResultBanner(res);
-            } catch (e) {
-              setBannerMsg({ text: e instanceof Error ? e.message : 'Add-on failed', tone: 'danger' });
-            }
-          }}
-        />
-      </Card>
+                <View style={styles.between}>
+                  <Button
+                    label="Skip Tomorrow"
+                    leftIcon="pause-circle-outline"
+                    variant="outline"
+                    size="sm"
+                    loading={skipDay.isPending}
+                    onPress={async () => {
+                      const res = await skipDay.mutateAsync(tomorrow);
+                      showResultBanner(res);
+                    }}
+                  />
+                  <Button
+                    label="Cancel Plan"
+                    variant="ghost"
+                    size="sm"
+                    loading={cancelSub.isPending}
+                    onPress={async () => {
+                      const res = await cancelSub.mutateAsync(sub.id);
+                      showResultBanner(res);
+                    }}
+                  />
+                </View>
+              </Card>
+            ))
+          )}
 
-      <Text style={styles.heading}>Active Subscriptions</Text>
-      {(subsData?.subscriptions.length ?? 0) === 0 ? (
-        <EmptyState
-          title="No active subscriptions"
-          message="Choose a milk or dairy product below to start daily delivery."
-        />
-      ) : (
-        subsData?.subscriptions.map((sub) => (
-          <Card key={sub.id}>
-            <View style={styles.between}>
-              <View style={styles.flex1}>
-                <Text style={styles.prodName}>
-                  {sub.product_name} · {sub.unit_label}
-                </Text>
-                <Text style={styles.hint}>
-                  {formatPaise(sub.price_paise)} / unit · {sub.frequency} · starts {sub.start_date}
-                </Text>
-                {sub.next_quantity && sub.next_quantity_from ? (
-                  <Text style={styles.pendingQty}>
-                    Qty changing to {sub.next_quantity} from {sub.next_quantity_from}
+          {(subsData?.exceptions.length ?? 0) > 0 ? (
+            <Card>
+              <Text style={styles.sectionTitle}>Upcoming Skips, Pauses & Add-ons</Text>
+              {subsData?.exceptions.map((ex) => (
+                <View key={ex.id} style={styles.exRow}>
+                  <Badge label={ex.kind.toUpperCase()} tone={ex.kind === 'addon' ? 'info' : 'warning'} />
+                  <Text style={styles.hint}>
+                    {ex.date_from === ex.date_to ? ex.date_from : `${ex.date_from} → ${ex.date_to}`}
+                    {ex.product_name ? ` · ${ex.product_name} × ${ex.quantity}` : ''}
                   </Text>
-                ) : null}
-              </View>
-              <Badge label={`Qty ${sub.quantity}`} tone="primary" />
-            </View>
-            <View style={styles.row}>
-              <Button
-                label="−"
-                variant="secondary"
-                size="sm"
-                disabled={sub.quantity <= 1 || updateQty.isPending}
-                onPress={async () => {
-                  const res = await updateQty.mutateAsync({
-                    id: sub.id,
-                    quantity: Math.max(1, sub.quantity - 1)
-                  });
-                  showResultBanner(res);
-                }}
-              />
-              <Button
-                label="+"
-                variant="secondary"
-                size="sm"
-                disabled={updateQty.isPending}
-                onPress={async () => {
-                  const res = await updateQty.mutateAsync({
-                    id: sub.id,
-                    quantity: sub.quantity + 1
-                  });
-                  showResultBanner(res);
-                }}
-              />
-              <View style={styles.flex1} />
-              <Button
-                label="Cancel"
-                variant="outline"
-                size="sm"
-                loading={cancelSub.isPending}
-                onPress={async () => {
-                  const res = await cancelSub.mutateAsync(sub.id);
-                  showResultBanner(res);
-                }}
-              />
-            </View>
-          </Card>
-        ))
-      )}
-
-      {(subsData?.exceptions.length ?? 0) > 0 ? (
-        <Card>
-          <Text style={styles.sectionTitle}>Upcoming Skips, Pauses & Add-ons</Text>
-          {subsData?.exceptions.map((ex) => (
-            <View key={ex.id} style={styles.exRow}>
-              <Badge label={ex.kind.toUpperCase()} tone={ex.kind === 'addon' ? 'info' : 'warning'} />
-              <Text style={styles.hint}>
-                {ex.date_from === ex.date_to ? ex.date_from : `${ex.date_from} → ${ex.date_to}`}
-                {ex.product_name ? ` · ${ex.product_name} × ${ex.quantity}` : ''}
-              </Text>
-            </View>
-          ))}
-        </Card>
+                </View>
+              ))}
+            </Card>
+          ) : null}
+        </>
       ) : null}
 
-      <Text style={styles.heading}>Product Catalogue</Text>
-      {(products ?? []).map((prod) => (
-        <Card key={prod.id}>
-          <View style={styles.between}>
-            <View style={styles.flex1}>
-              <Text style={styles.prodName}>{prod.name}</Text>
-              <Text style={styles.hint}>
-                {prod.unit_label} · {prod.category.toUpperCase()}
-              </Text>
-            </View>
-            <Text style={styles.price}>{formatPaise(prod.price_paise)}</Text>
+      {tab === 'catalogue' ? (
+        <View style={[styles.catGrid, isWide && styles.catGridWide]}>
+          {(products ?? []).map((prod) => (
+            <Card key={prod.id} style={isWide ? styles.catCardWide : undefined}>
+              <View style={styles.between}>
+                <View style={styles.rowCenter}>
+                  <View style={styles.prodIcon}>
+                    <Ionicons
+                      name={prod.category === 'milk' ? 'water' : 'nutrition'}
+                      size={20}
+                      color={colors.primary}
+                    />
+                  </View>
+                  <View>
+                    <Text style={styles.prodName}>{prod.name}</Text>
+                    <Text style={styles.hint}>{prod.unit_label}</Text>
+                  </View>
+                </View>
+                <Badge label={prod.category.toUpperCase()} tone={prod.category === 'milk' ? 'info' : 'neutral'} />
+              </View>
+              <View style={[styles.between, styles.catFooter]}>
+                <Text style={styles.price}>{formatPaise(prod.price_paise)}</Text>
+                <Button
+                  label="Subscribe"
+                  leftIcon="add"
+                  size="sm"
+                  onPress={() => {
+                    setSelectedProduct(prod);
+                    setStartDate(earliest);
+                    setSubQty(1);
+                  }}
+                />
+              </View>
+            </Card>
+          ))}
+        </View>
+      ) : null}
+
+      {tab === 'extras' ? (
+        <View style={styles.extrasCol}>
+          <Card>
+            <Text style={styles.sectionTitle}>Skip Tomorrow</Text>
+            <Text style={styles.hint}>
+              Skipping removes subscription milk for that day (one-time add-ons remain).
+            </Text>
             <Button
-              label="Subscribe"
-              size="sm"
-              onPress={() => {
-                setSelectedProduct(prod);
-                setStartDate(earliest);
-                setSubQty('1');
+              label={`Skip Tomorrow (${tomorrow})`}
+              leftIcon="pause-circle-outline"
+              variant="outline"
+              loading={skipDay.isPending}
+              onPress={async () => {
+                try {
+                  const res = await skipDay.mutateAsync(tomorrow);
+                  showResultBanner(res);
+                } catch (e) {
+                  setBannerMsg({ text: e instanceof Error ? e.message : 'Skip failed', tone: 'danger' });
+                }
               }}
             />
-          </View>
-        </Card>
-      ))}
+          </Card>
 
-      {selectedProduct ? (
-        <Card style={styles.subscribePanel}>
-          <Text style={styles.sectionTitle}>
-            New Subscription: {selectedProduct.name} ({selectedProduct.unit_label})
-          </Text>
-          {offerPreview?.eligible ? (
-            <Banner
-              tone="success"
-              title={offerPreview.offer_name ?? 'Intro Offer Eligible!'}
-              message={`Save ${formatPaise(offerPreview.estimated_daily_savings_paise ?? 0)}/day for ${offerPreview.days ?? 7} delivered days (up to ${offerPreview.max_units_per_day ?? 2} units/day).`}
+          <Card>
+            <Text style={styles.sectionTitle}>Vacation Pause</Text>
+            <Text style={styles.hint}>Pausing a date range preserves your delivery streak.</Text>
+            <View style={styles.row}>
+              <View style={styles.flex1}>
+                <Field label="From (YYYY-MM-DD)" value={pauseFrom} onChangeText={setPauseFrom} />
+              </View>
+              <View style={styles.flex1}>
+                <Field label="To (YYYY-MM-DD)" value={pauseTo} onChangeText={setPauseTo} />
+              </View>
+            </View>
+            <Button
+              label="Pause Deliveries"
+              leftIcon="airplane-outline"
+              loading={pauseRange.isPending}
+              onPress={async () => {
+                try {
+                  const res = await pauseRange.mutateAsync({ dateFrom: pauseFrom, dateTo: pauseTo });
+                  showResultBanner(res);
+                } catch (e) {
+                  setBannerMsg({ text: e instanceof Error ? e.message : 'Pause failed', tone: 'danger' });
+                }
+              }}
             />
-          ) : null}
-          <View style={styles.row}>
-            <View style={styles.flex1}>
-              <Field label="Quantity" value={subQty} onChangeText={setSubQty} keyboardType="number-pad" />
-            </View>
-            <View style={styles.flex1}>
-              <Field label="Start Date" value={startDate} onChangeText={setStartDate} />
-            </View>
-          </View>
-          <View style={styles.chipWrap}>
-            {(['daily', 'alternate', 'weekdays'] as const).map((f) => (
-              <Pressable
-                key={f}
-                onPress={() => setFreq(f)}
-                style={[styles.chip, freq === f && styles.chipActive]}
-              >
-                <Text style={[styles.chipText, freq === f && styles.chipTextActive]}>{f}</Text>
-              </Pressable>
-            ))}
-          </View>
-          {freq === 'weekdays' ? (
+          </Card>
+
+          <Card>
+            <Text style={styles.sectionTitle}>One-Time Add-on</Text>
             <View style={styles.chipWrap}>
-              {WEEKDAY_LABELS.map((w) => {
-                const active = weekdays.includes(w.day);
-                return (
-                  <Pressable
-                    key={w.day}
-                    onPress={() =>
-                      setWeekdays((prev) =>
-                        prev.includes(w.day) ? prev.filter((x) => x !== w.day) : [...prev, w.day]
-                      )
-                    }
-                    style={[styles.chip, active && styles.chipActive]}
-                  >
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{w.label}</Text>
-                  </Pressable>
-                );
-              })}
+              {(products ?? []).slice(0, 8).map((p) => (
+                <Pressable
+                  key={p.id}
+                  onPress={() => setAddonProductId(p.id)}
+                  style={[styles.chip, addonProductId === p.id && styles.chipActive]}
+                >
+                  <Text style={[styles.chipText, addonProductId === p.id && styles.chipTextActive]}>
+                    {p.name} ({p.unit_label})
+                  </Text>
+                </Pressable>
+              ))}
             </View>
-          ) : null}
-          <View style={styles.row}>
-            <Button label="Cancel" variant="secondary" onPress={() => setSelectedProduct(null)} />
-            <View style={styles.flex1}>
-              <Button label="Confirm Subscription" loading={createSub.isPending} onPress={handleSubscribe} />
+            <View style={styles.row}>
+              <View style={styles.flex1}>
+                <Field label="Qty" value={addonQty} onChangeText={setAddonQty} keyboardType="number-pad" />
+              </View>
+              <View style={styles.flex1}>
+                <Field label="Date (YYYY-MM-DD)" value={addonDate} onChangeText={setAddonDate} />
+              </View>
             </View>
-          </View>
-        </Card>
+            <Button
+              label="Add One-Time Extra"
+              leftIcon="bag-add-outline"
+              disabled={!addonProductId}
+              loading={addAddon.isPending}
+              onPress={async () => {
+                try {
+                  const res = await addAddon.mutateAsync({
+                    productId: addonProductId,
+                    quantity: Math.max(1, parseInt(addonQty, 10) || 1),
+                    targetDate: addonDate
+                  });
+                  showResultBanner(res);
+                } catch (e) {
+                  setBannerMsg({ text: e instanceof Error ? e.message : 'Add-on failed', tone: 'danger' });
+                }
+              }}
+            />
+          </Card>
+        </View>
       ) : null}
+
+      <ModalSheet
+        visible={Boolean(selectedProduct)}
+        title={
+          selectedProduct
+            ? `Subscribe: ${selectedProduct.name} (${selectedProduct.unit_label})`
+            : 'New Subscription'
+        }
+        onClose={() => setSelectedProduct(null)}
+      >
+        {offerPreview?.eligible ? (
+          <Banner
+            tone="success"
+            title={offerPreview.offer_name ?? 'Intro Offer Eligible!'}
+            message={`Save ${formatPaise(offerPreview.estimated_daily_savings_paise ?? 0)}/day for ${offerPreview.days ?? 7} delivered days (up to ${offerPreview.max_units_per_day ?? 2} units/day).`}
+          />
+        ) : null}
+
+        <View style={styles.between}>
+          <Text style={styles.sectionTitle}>Daily Quantity</Text>
+          <QtyStepper
+            value={subQty}
+            onDecrement={() => setSubQty((q) => Math.max(1, q - 1))}
+            onIncrement={() => setSubQty((q) => q + 1)}
+          />
+        </View>
+
+        <SegmentedControl
+          value={freq}
+          onChange={setFreq}
+          options={[
+            { value: 'daily', label: 'Daily' },
+            { value: 'alternate', label: 'Alternate' },
+            { value: 'weekdays', label: 'Weekdays' }
+          ]}
+        />
+
+        {freq === 'weekdays' ? (
+          <View style={styles.chipWrap}>
+            {WEEKDAY_LABELS.map((w) => {
+              const active = weekdays.includes(w.day);
+              return (
+                <Pressable
+                  key={w.day}
+                  onPress={() =>
+                    setWeekdays((prev) =>
+                      prev.includes(w.day) ? prev.filter((x) => x !== w.day) : [...prev, w.day]
+                    )
+                  }
+                  style={[styles.chip, active && styles.chipActive]}
+                >
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{w.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+
+        <Field label="Start Date (YYYY-MM-DD)" value={startDate} onChangeText={setStartDate} />
+
+        <View style={styles.row}>
+          <Button label="Cancel" variant="secondary" onPress={() => setSelectedProduct(null)} />
+          <View style={styles.flex1}>
+            <Button
+              label="Confirm Subscription"
+              leftIcon="checkmark"
+              loading={createSub.isPending}
+              onPress={handleSubscribe}
+            />
+          </View>
+        </View>
+      </ModalSheet>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  heading: { fontSize: 18, fontWeight: '800', color: colors.text, marginTop: 4 },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
-  subTitle: { fontSize: 14, fontWeight: '700', color: colors.text },
+  sectionTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
   hint: { fontSize: 13, color: colors.textMuted },
-  pendingQty: { fontSize: 12, fontWeight: '600', color: colors.warning, marginTop: 4 },
+  pendingQty: { fontSize: 12, fontWeight: '700', color: colors.warning, marginTop: 4 },
+  prodIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.md,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
   prodName: { fontSize: 15, fontWeight: '700', color: colors.text },
-  price: { fontSize: 15, fontWeight: '800', color: colors.primary, marginRight: 8 },
+  price: { fontSize: 19, fontWeight: '900', color: colors.primary, fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  rowCenter: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   flex1: { flex: 1 },
-  divider: { height: 1, backgroundColor: colors.border, marginVertical: 4 },
+  catGrid: { gap: spacing.md },
+  catGridWide: { flexDirection: 'row', flexWrap: 'wrap' },
+  catCardWide: { width: '48.8%' },
+  catFooter: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm, marginTop: 4 },
+  extrasCol: { gap: spacing.md },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 999,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.pill,
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 7,
     backgroundColor: colors.surfaceAlt
   },
   chipActive: { borderColor: colors.primary, backgroundColor: colors.primary },
-  chipText: { fontSize: 12, fontWeight: '600', color: colors.text },
+  chipText: { fontSize: 12, fontWeight: '700', color: colors.text },
   chipTextActive: { color: '#FFFFFF' },
-  exRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  subscribePanel: { borderColor: colors.primary, borderWidth: 2 }
+  exRow: { flexDirection: 'row', alignItems: 'center', gap: 8 }
 });

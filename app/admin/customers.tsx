@@ -3,8 +3,19 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useAdminCustomers, useAdminWalletAdjust } from '@/features/admin/hooks/useAdmin';
 import { AdminCustomer } from '@/features/admin/schemas/adminSchemas';
 import { formatPaise, rupeesToPaise } from '@/shared/lib/money';
-import { Badge, Banner, Button, Card, Field, LoadingView, Screen } from '@/shared/ui/Primitives';
-import { colors, spacing } from '@/shared/ui/theme';
+import {
+  Badge,
+  Banner,
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  LoadingView,
+  ModalSheet,
+  PageHeader,
+  Screen
+} from '@/shared/ui/Primitives';
+import { colors, radii, spacing } from '@/shared/ui/theme';
 
 export default function AdminCustomersScreen() {
   const { data: customers, isLoading } = useAdminCustomers();
@@ -43,69 +54,146 @@ export default function AdminCustomersScreen() {
   };
 
   return (
-    <Screen>
-      <Text style={styles.title}>Customers & Wallet Adjustments</Text>
-      <Field label="Search name or phone" value={search} onChangeText={setSearch} placeholder="+91..." />
+    <Screen maxWidth={1120}>
+      <PageHeader
+        title="Customers & Wallets"
+        subtitle="Inspect active subscriptions, streaks, and apply audited wallet credits/debits"
+        right={<Badge label={`${filtered.length} Customers`} tone="primary" />}
+      />
+
+      <Field
+        label="Search"
+        leftIcon="search-outline"
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Search by customer name or +91 phone..."
+      />
+
       {msg ? <Banner tone={msg.tone} message={msg.text} /> : null}
 
-      {selected ? (
-        <Card style={styles.adjustCard}>
-          <Text style={styles.sectionTitle}>
-            Adjust Wallet: {selected.name} ({selected.phone})
-          </Text>
-          <Text style={styles.muted}>Current Balance: {formatPaise(selected.balance_paise, true)}</Text>
-          <Field label="Amount (₹)" value={amountRupees} onChangeText={setAmountRupees} keyboardType="decimal-pad" />
-          <Field
-            label="Reason (required, ≥5 chars)"
-            value={reason}
-            onChangeText={setReason}
-            placeholder="e.g. Goodwill credit for spilled pack"
-          />
-          <View style={styles.row}>
-            <Button label="Cancel" variant="secondary" onPress={() => setSelected(null)} />
-            <View style={styles.flex1}>
-              <Button label="+ Credit" variant="success" loading={adjustWallet.isPending} onPress={() => void handleAdjust(1)} />
-            </View>
-            <View style={styles.flex1}>
-              <Button label="- Debit" variant="danger" loading={adjustWallet.isPending} onPress={() => void handleAdjust(-1)} />
-            </View>
-          </View>
-        </Card>
-      ) : null}
+      {filtered.length === 0 ? (
+        <EmptyState icon="people-outline" title="No matching customers" message="Try a different phone or name." />
+      ) : (
+        filtered.map((c) => {
+          const initials = c.name
+            .split(' ')
+            .map((p) => p[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase();
+          return (
+            <Card key={c.id}>
+              <View style={styles.between}>
+                <View style={styles.rowCenter}>
+                  <View style={styles.avatar}>
+                    <Text style={styles.avatarText}>{initials}</Text>
+                  </View>
+                  <View style={styles.flex1}>
+                    <Text style={styles.custName}>{c.name}</Text>
+                    <Text style={styles.muted}>
+                      {c.phone} · {c.route_name ? `${c.route_name} (#${c.route_seq ?? '?'})` : 'Unassigned'} · 🔥{' '}
+                      {c.current_streak}d
+                    </Text>
+                    <Text style={styles.subSummary}>
+                      {c.subscriptions.length === 0
+                        ? 'No active subscription'
+                        : c.subscriptions
+                            .map((s) => `${s.product_name} (${s.unit_label}) × ${s.quantity} [${s.frequency}]`)
+                            .join(', ')}
+                    </Text>
+                  </View>
+                </View>
 
-      {filtered.map((c) => (
-        <Card key={c.id}>
-          <View style={styles.between}>
-            <View style={styles.flex1}>
-              <Text style={styles.custName}>{c.name}</Text>
-              <Text style={styles.muted}>
-                {c.phone} · {c.route_name ? `${c.route_name} (#${c.route_seq ?? '?'})` : 'No route'} · 🔥 {c.current_streak}d
-              </Text>
-              <Text style={styles.subSummary}>
-                {c.subscriptions.length === 0
-                  ? 'No active subscription'
-                  : c.subscriptions
-                      .map((s) => `${s.product_name} (${s.unit_label}) × ${s.quantity} [${s.frequency}]`)
-                      .join(', ')}
-              </Text>
+                <View style={styles.rightActions}>
+                  <Badge
+                    label={formatPaise(c.balance_paise, true)}
+                    tone={c.balance_paise < 10000 ? 'warning' : 'success'}
+                  />
+                  <Button
+                    label="Adjust Wallet"
+                    leftIcon="wallet-outline"
+                    size="sm"
+                    variant="outline"
+                    onPress={() => {
+                      setReason('');
+                      setAmountRupees('100');
+                      setSelected(c);
+                    }}
+                  />
+                </View>
+              </View>
+            </Card>
+          );
+        })
+      )}
+
+      <ModalSheet
+        visible={Boolean(selected)}
+        title={selected ? `Adjust Wallet · ${selected.name}` : 'Adjust Wallet'}
+        onClose={() => setSelected(null)}
+      >
+        {selected ? (
+          <>
+            <Banner
+              tone="info"
+              message={`${selected.phone} · Current Balance: ${formatPaise(selected.balance_paise, true)}`}
+            />
+            <Field
+              label="Amount (₹)"
+              leftIcon="cash-outline"
+              value={amountRupees}
+              onChangeText={setAmountRupees}
+              keyboardType="decimal-pad"
+            />
+            <Field
+              label="Audit Reason (required, ≥5 chars)"
+              leftIcon="document-text-outline"
+              value={reason}
+              onChangeText={setReason}
+              placeholder="e.g. Goodwill credit for damaged pouch"
+            />
+            <View style={styles.row}>
+              <Button label="Cancel" variant="secondary" onPress={() => setSelected(null)} />
+              <View style={styles.flex1}>
+                <Button
+                  label="+ Credit"
+                  variant="success"
+                  loading={adjustWallet.isPending}
+                  onPress={() => void handleAdjust(1)}
+                />
+              </View>
+              <View style={styles.flex1}>
+                <Button
+                  label="- Debit"
+                  variant="danger"
+                  loading={adjustWallet.isPending}
+                  onPress={() => void handleAdjust(-1)}
+                />
+              </View>
             </View>
-            <Badge label={formatPaise(c.balance_paise, true)} tone={c.balance_paise < 10000 ? 'warning' : 'success'} />
-            <Button label="Adjust Wallet" size="sm" variant="outline" onPress={() => setSelected(c)} />
-          </View>
-        </Card>
-      ))}
+          </>
+        ) : null}
+      </ModalSheet>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '800', color: colors.text },
-  sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
-  custName: { fontSize: 15, fontWeight: '700', color: colors.text },
-  muted: { fontSize: 12, color: colors.textMuted },
+  rowCenter: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1, minWidth: 240 },
+  avatar: {
+    width: 42,
+    height: 42,
+    borderRadius: radii.pill,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  avatarText: { color: colors.primary, fontSize: 14, fontWeight: '800' },
+  custName: { fontSize: 15, fontWeight: '800', color: colors.text },
+  muted: { fontSize: 12, color: colors.textMuted, marginTop: 1 },
   subSummary: { fontSize: 13, color: colors.primary, fontWeight: '600', marginTop: 4 },
-  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
+  rightActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
-  flex1: { flex: 1 },
-  adjustCard: { borderColor: colors.primary, borderWidth: 2 }
+  flex1: { flex: 1 }
 });

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAdminSettings, useAdminUpdateSettings } from '@/features/admin/hooks/useAdmin';
 import { AdminSettings } from '@/features/admin/schemas/adminSchemas';
-import { Banner, Button, Card, Field, LoadingView, Screen } from '@/shared/ui/Primitives';
+import { Banner, Button, Card, Field, LoadingView, PageHeader, Screen } from '@/shared/ui/Primitives';
 import { colors, spacing } from '@/shared/ui/theme';
 
 function SettingsForm({ initial }: { initial: AdminSettings }) {
@@ -17,14 +17,29 @@ function SettingsForm({ initial }: { initial: AdminSettings }) {
 
   return (
     <Card>
+      <Text style={styles.sectionTitle}>Timing & Cutoff Windows (IST)</Text>
       <View style={styles.row}>
         <View style={styles.flex1}>
-          <Field label="Order Cutoff (HH:MM 24h IST)" value={cutoff} onChangeText={setCutoff} placeholder="20:00" />
+          <Field
+            label="Order Cutoff (HH:MM 24h IST)"
+            leftIcon="time-outline"
+            value={cutoff}
+            onChangeText={setCutoff}
+            placeholder="20:00"
+          />
         </View>
         <View style={styles.flex1}>
-          <Field label="Rider Lockout (HH:MM 24h IST)" value={lockout} onChangeText={setLockout} placeholder="07:00" />
+          <Field
+            label="Rider Lockout (HH:MM 24h IST)"
+            leftIcon="lock-closed-outline"
+            value={lockout}
+            onChangeText={setLockout}
+            placeholder="07:00"
+          />
         </View>
       </View>
+
+      <Text style={styles.sectionTitle}>Offline Sync & Wallet Thresholds</Text>
       <View style={styles.row}>
         <View style={styles.flex1}>
           <Field label="Sync Grace (mins)" value={grace} onChangeText={setGrace} keyboardType="number-pad" />
@@ -40,7 +55,8 @@ function SettingsForm({ initial }: { initial: AdminSettings }) {
       {msg ? <Banner tone={msg.tone} message={msg.text} /> : null}
 
       <Button
-        label="Save Settings"
+        label="Save Operational Settings"
+        leftIcon="checkmark-circle-outline"
         size="lg"
         loading={updateSettings.isPending}
         onPress={async () => {
@@ -69,8 +85,11 @@ export default function AdminSettingsScreen() {
   if (isLoading || !data) return <LoadingView label="Loading settings..." />;
 
   return (
-    <Screen>
-      <Text style={styles.title}>Operational Settings (IST)</Text>
+    <Screen maxWidth={860}>
+      <PageHeader
+        title="Operational Settings"
+        subtitle="All schedule cutoffs and rider lockouts evaluate in Asia/Kolkata (IST)"
+      />
 
       <Banner
         tone="info"
@@ -84,7 +103,7 @@ export default function AdminSettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 22, fontWeight: '800', color: colors.text },
+  sectionTitle: { fontSize: 15, fontWeight: '800', color: colors.text, marginTop: 4 },
   row: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
   flex1: { flex: 1, minWidth: 160 }
 });

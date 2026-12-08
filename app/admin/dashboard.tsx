@@ -1,7 +1,18 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAdminTodayStatus, useDemoResetToday } from '@/features/admin/hooks/useAdmin';
-import { Badge, Banner, Button, Card, EmptyState, LoadingView, Screen } from '@/shared/ui/Primitives';
+import {
+  Badge,
+  Banner,
+  Button,
+  Card,
+  EmptyState,
+  LoadingView,
+  PageHeader,
+  ProgressBar,
+  Screen,
+  StatCard
+} from '@/shared/ui/Primitives';
 import { colors, spacing } from '@/shared/ui/theme';
 
 export default function AdminDashboardScreen() {
@@ -14,83 +25,98 @@ export default function AdminDashboardScreen() {
   const pct = Math.round((data?.completion_rate ?? 0) * 100);
 
   return (
-    <Screen>
-      <View style={styles.headerRow}>
-        <View>
-          <Text style={styles.title}>Operations Dashboard</Text>
-          <Text style={styles.muted}>
-            {data?.delivery_date} · Cutoff {data?.cutoff_time} · Lockout {data?.lockout_time} IST (10s live poll)
-          </Text>
-        </View>
-        <Button
-          label="Reset Today’s Demo"
-          variant="outline"
-          size="sm"
-          loading={resetDemo.isPending}
-          onPress={async () => {
-            const res = await resetDemo.mutateAsync();
-            setResetMsg(`Reset ${res.reset_date}: ${res.orders_created} open stops created.`);
-          }}
-        />
-      </View>
+    <Screen maxWidth={1120}>
+      <PageHeader
+        title="Operations Dashboard"
+        subtitle={`${data?.delivery_date ?? ''} · Cutoff ${data?.cutoff_time ?? '20:00'} · Lockout ${data?.lockout_time ?? '07:00'} IST (10s live poll)`}
+        right={
+          <Button
+            label="Reset Today’s Demo"
+            leftIcon="refresh-outline"
+            variant="outline"
+            size="sm"
+            loading={resetDemo.isPending}
+            onPress={async () => {
+              const res = await resetDemo.mutateAsync();
+              setResetMsg(`Reset ${res.reset_date}: ${res.orders_created} open stops created.`);
+            }}
+          />
+        }
+      />
 
       {resetMsg ? <Banner tone="success" message={resetMsg} /> : null}
 
-      <Card style={styles.kpiHero}>
-        <View style={styles.between}>
-          <View>
-            <Text style={styles.kpiLabel}>Today’s Delivery Completion Rate</Text>
-            <Text style={styles.kpiBig}>{pct}%</Text>
-            <Text style={styles.muted}>
-              {data?.delivered ?? 0} delivered of {data?.total_orders ?? 0} scheduled stops
-            </Text>
-          </View>
-          <View style={styles.statPills}>
-            <Badge label={`Delivered: ${data?.delivered ?? 0}`} tone="success" />
-            <Badge label={`Pending: ${data?.pending ?? 0}`} tone="info" />
-            <Badge label={`Not Delivered: ${data?.not_delivered ?? 0}`} tone="danger" />
-          </View>
-        </View>
-      </Card>
+      <View style={styles.kpiGrid}>
+        <StatCard
+          label="Completion Rate"
+          value={`${pct}%`}
+          sub={`${data?.delivered ?? 0} of ${data?.total_orders ?? 0} stops`}
+          icon="speedometer-outline"
+          tone="primary"
+        />
+        <StatCard
+          label="Delivered"
+          value={data?.delivered ?? 0}
+          sub="Verified & charged"
+          icon="checkmark-circle-outline"
+          tone="success"
+        />
+        <StatCard
+          label="Pending"
+          value={data?.pending ?? 0}
+          sub="In rider queue"
+          icon="time-outline"
+          tone="info"
+        />
+        <StatCard
+          label="Not Delivered"
+          value={data?.not_delivered ?? 0}
+          sub="Zero wallet debit"
+          icon="alert-circle-outline"
+          tone="danger"
+        />
+      </View>
 
-      <Text style={styles.sectionTitle}>Route Breakdown</Text>
+      <Text style={styles.sectionTitle}>Live Route Breakdown</Text>
       {(data?.routes.length ?? 0) === 0 ? (
-        <EmptyState title="No routes" message="Create routes and assign customers to see live status." />
+        <EmptyState
+          icon="map-outline"
+          title="No routes"
+          message="Create routes and assign customers to see live status."
+        />
       ) : (
-        data?.routes.map((r) => (
-          <Card key={r.route_id}>
-            <View style={styles.between}>
-              <View style={styles.flex1}>
-                <Text style={styles.routeName}>{r.route_name}</Text>
-                <Text style={styles.muted}>Rider: {r.rider_name}</Text>
+        data?.routes.map((r) => {
+          const rPct = Math.round(r.completion_rate * 100);
+          return (
+            <Card key={r.route_id}>
+              <View style={styles.between}>
+                <View style={styles.flex1}>
+                  <Text style={styles.routeName}>{r.route_name}</Text>
+                  <Text style={styles.muted}>Rider: {r.rider_name}</Text>
+                </View>
+                <Badge label={`${rPct}% Complete`} tone={rPct >= 80 ? 'success' : 'primary'} />
               </View>
-              <Badge label={`${Math.round(r.completion_rate * 100)}%`} tone="primary" />
-            </View>
-            <View style={styles.routeCounts}>
-              <Text style={styles.countCell}>Total: {r.total}</Text>
-              <Text style={[styles.countCell, { color: colors.success }]}>Delivered: {r.delivered}</Text>
-              <Text style={[styles.countCell, { color: colors.info }]}>Pending: {r.pending}</Text>
-              <Text style={[styles.countCell, { color: colors.danger }]}>Missed: {r.not_delivered}</Text>
-            </View>
-          </Card>
-        ))
+              <ProgressBar progress={r.completion_rate} color={colors.accent} />
+              <View style={styles.routeCounts}>
+                <Badge label={`Total: ${r.total}`} tone="neutral" />
+                <Badge label={`Delivered: ${r.delivered}`} tone="success" />
+                <Badge label={`Pending: ${r.pending}`} tone="info" />
+                <Badge label={`Missed: ${r.not_delivered}`} tone="danger" />
+              </View>
+            </Card>
+          );
+        })
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
-  title: { fontSize: 22, fontWeight: '800', color: colors.text },
-  sectionTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
+  kpiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
+  sectionTitle: { fontSize: 18, fontWeight: '800', color: colors.text, marginTop: 4 },
   muted: { fontSize: 13, color: colors.textMuted },
-  kpiHero: { borderColor: colors.primary, borderWidth: 1.5 },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
-  kpiLabel: { fontSize: 14, fontWeight: '700', color: colors.textMuted },
-  kpiBig: { fontSize: 40, fontWeight: '900', color: colors.primary, marginVertical: 2 },
-  statPills: { gap: 6, alignItems: 'flex-end' },
   flex1: { flex: 1 },
-  routeName: { fontSize: 16, fontWeight: '700', color: colors.text },
-  routeCounts: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 4 },
-  countCell: { fontSize: 13, fontWeight: '700', color: colors.text }
+  routeName: { fontSize: 16, fontWeight: '800', color: colors.text },
+  routeCounts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }
 });
