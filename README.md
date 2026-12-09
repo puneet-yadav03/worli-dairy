@@ -34,9 +34,11 @@ All accounts use Mock OTP **`123456`** (available via quick-fill chips on the lo
 
 ## Links
 
-- **Repository:** https://github.com/puneet-yadav03/worli-dairy
+- **Complete App & Admin Walkthrough Guide:** [docs/APP_WALKTHROUGH.md](docs/APP_WALKTHROUGH.md)
+- **Android Preview APK (EAS Build Page):** https://expo.dev/accounts/puneetyadev/projects/worli-dairy/builds/2d6135da-badf-4453-9869-15df1fbb318f
+- **Direct APK Download (EAS Artifact, expires 2026-12-23):** https://expo.dev/artifacts/eas/m7MF1HpE5szl1QVPRDNl0dMZ5SnFDPQmEgcDR9GqsgE.apk
 - **Admin Web URL (Vercel):** https://worli-assignment.vercel.app
-- **Android Preview APK (EAS):** *(Build via `eas build -p android --profile preview`)*
+- **Repository:** https://github.com/puneet-yadav03/worli-dairy
 
 ---
 
