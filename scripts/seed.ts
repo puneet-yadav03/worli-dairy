@@ -318,6 +318,13 @@ async function run() {
   for (let d = -7; d <= -1; d++) {
     const dt = istDateOffset(d);
     await supabase.rpc('lock_day', { p_date: dt, p_force: true });
+    // Ensure any cron-expired orders in the seeded 7-day window are reset before applying history
+    await supabase
+      .from('orders')
+      .update({ status: 'scheduled', failure_reason: null })
+      .eq('delivery_date', dt)
+      .eq('status', 'not_delivered')
+      .eq('failure_reason', 'missed_delivery_window');
     // Mark orders in history as delivered or occasional not_delivered
     const { data: dayOrders } = await supabase
       .from('orders')
@@ -374,8 +381,59 @@ async function run() {
       .eq('delivery_date', dt);
   }
 
-  // Lock today forcefully so rider route has open stops ready for testing
-  await supabase.rpc('lock_day', { p_date: istDateOffset(0), p_force: true });
+  // Ensure rich in-app notifications exist for Consumer #1 & low-balance Consumer #19
+  const c1 = consumerIds[0];
+  if (c1) {
+    const { count: c1Notifs } = await supabase
+      .from('notifications')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', c1);
+    if ((c1Notifs ?? 0) === 0) {
+      await supabase.from('notifications').insert([
+        {
+          user_id: c1,
+          title: 'Milk Delivered',
+          body: `Your order for ${istDateOffset(-1)} was delivered. Charged ₹120.00.`
+        },
+        {
+          user_id: c1,
+          title: '7-Day Streak Unlocked!',
+          body: 'Congrats on 7 consecutive paid deliveries! ₹20 credited to your wallet.'
+        },
+        {
+          user_id: c1,
+          title: '₹100 Recharge Bonus Available',
+          body: 'Recharge ₹2,000 or more via Razorpay to receive ₹100 instant bonus.'
+        }
+      ]);
+    }
+  }
+
+  const c19 = consumerIds[18];
+  if (c19) {
+    const { count: c19Notifs } = await supabase
+      .from('notifications')
+      .select('*', { count: 'exact', head: true })
+      .eq('user_id', c19);
+    if ((c19Notifs ?? 0) === 0) {
+      await supabase.from('notifications').insert({
+        user_id: c19,
+        title: 'Low Wallet Balance',
+        body: 'Your balance covers less than 2 delivery days. Recharge soon to keep your streak.'
+      });
+    }
+  }
+
+  // Refresh today's route so Rider always has open stops after re-seeding
+  const todayStr = istDateOffset(0);
+  await supabase
+    .from('orders')
+    .update({ status: 'scheduled', failure_reason: null })
+    .eq('delivery_date', todayStr)
+    .eq('status', 'not_delivered')
+    .eq('failure_reason', 'missed_delivery_window');
+  await supabase.from('day_locks').update({ finalized_at: null }).eq('delivery_date', todayStr);
+  await supabase.rpc('lock_day', { p_date: todayStr, p_force: true });
 
   console.log('Seed completed cleanly!');
 }
