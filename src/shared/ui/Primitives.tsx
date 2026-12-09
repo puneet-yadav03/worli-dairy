@@ -31,18 +31,20 @@ export function Screen({
   maxWidth?: number;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { width } = useWindowDimensions();
+  const outerPad = width < 380 ? spacing.md : spacing.lg;
   const bg = dark ? colors.riderBg : colors.bg;
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: bg }]} edges={['bottom']}>
       {scroll ? (
         <ScrollView
-          contentContainerStyle={styles.scrollOuter}
+          contentContainerStyle={[styles.scrollOuter, { padding: outerPad }]}
           keyboardShouldPersistTaps="handled"
         >
           <View style={[styles.innerWrap, { maxWidth }, style]}>{children}</View>
         </ScrollView>
       ) : (
-        <View style={[styles.flexContent, { maxWidth }, style]}>{children}</View>
+        <View style={[styles.flexContent, { maxWidth, padding: outerPad }, style]}>{children}</View>
       )}
     </SafeAreaView>
   );
@@ -299,10 +301,18 @@ export function PageHeader({
   right?: React.ReactNode;
   dark?: boolean;
 }) {
+  const { width } = useWindowDimensions();
   return (
     <View style={styles.pageHeader}>
       <View style={styles.pageHeaderText}>
-        <Text style={[styles.pageTitle, { color: dark ? colors.riderText : colors.text }]}>{title}</Text>
+        <Text
+          style={[
+            styles.pageTitle,
+            { color: dark ? colors.riderText : colors.text, fontSize: width < 380 ? 20 : 24 }
+          ]}
+        >
+          {title}
+        </Text>
         {subtitle ? (
           <Text style={[styles.pageSub, { color: dark ? colors.riderMuted : colors.textMuted }]}>
             {subtitle}
@@ -389,9 +399,10 @@ export function StatCard({
   dark?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { width } = useWindowDimensions();
   const c = toneColors(tone, dark);
   return (
-    <Card dark={dark} style={[styles.statCard, style]}>
+    <Card dark={dark} style={[styles.statCard, { minWidth: width < 380 ? 132 : 150 }, style]}>
       <View style={styles.statTop}>
         <Text style={[styles.statLabel, { color: dark ? colors.riderMuted : colors.textMuted }]}>
           {label}
@@ -402,7 +413,14 @@ export function StatCard({
           </View>
         ) : null}
       </View>
-      <Text style={[styles.statValue, { color: dark ? colors.riderText : colors.text }]}>{value}</Text>
+      <Text
+        style={[
+          styles.statValue,
+          { color: dark ? colors.riderText : colors.text, fontSize: width < 380 ? 22 : 26 }
+        ]}
+      >
+        {value}
+      </Text>
       {sub ? (
         <Text style={[styles.statSub, { color: dark ? colors.riderMuted : colors.textMuted }]}>{sub}</Text>
       ) : null}
@@ -560,11 +578,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: spacing.md,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.sm
   },
   bannerIcon: { alignSelf: 'flex-start', marginTop: 1 },
-  bannerBody: { flex: 1, gap: 2 },
+  bannerBody: { flex: 1, minWidth: 180, gap: 2 },
   bannerTitle: { fontSize: 13, fontWeight: '700' },
   bannerText: { fontSize: 13, lineHeight: 18 },
   bannerAction: {
@@ -602,7 +621,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm
   },
-  pageHeaderText: { flex: 1, minWidth: 200 },
+  pageHeaderText: { flex: 1, minWidth: 0 },
   pageTitle: { fontSize: 24, fontWeight: '800', letterSpacing: -0.3 },
   pageSub: { fontSize: 13, marginTop: 2 },
   segTrack: {

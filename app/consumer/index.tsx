@@ -31,6 +31,7 @@ export default function ConsumerHomeScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isWide = width >= 720;
+  const isCompact = width < 380;
   const profile = useAuthStore((s) => s.profile);
   const { data: home, isLoading } = useConsumerHome();
   const skipDay = useSkipDay();
@@ -80,7 +81,9 @@ export default function ConsumerHomeScreen() {
               </Text>
             </View>
           </View>
-          <Text style={styles.walletAmount}>{formatPaise(home?.balance_paise ?? 0, true)}</Text>
+          <Text style={[styles.walletAmount, isCompact && styles.walletAmountCompact]}>
+            {formatPaise(home?.balance_paise ?? 0, true)}
+          </Text>
           <View style={styles.walletActions}>
             <Button
               label="Recharge Wallet"
@@ -268,6 +271,9 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontVariant: ['tabular-nums']
   },
+  walletAmountCompact: {
+    fontSize: 28
+  },
   walletActions: { flexDirection: 'row' },
   iconCircle: {
     width: 36,
@@ -301,8 +307,11 @@ const styles = StyleSheet.create({
   milestonePill: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    flexGrow: 1,
+    minWidth: 96,
     gap: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: radii.pill,
     backgroundColor: colors.surfaceAlt,

@@ -1,17 +1,48 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Redirect, Tabs } from 'expo-router';
+import { Redirect, Tabs, useRouter } from 'expo-router';
 import React from 'react';
+import { Platform } from 'react-native';
+import { useLogoutMutation } from '@/features/auth/hooks/useAuth';
 import { useAuthStore } from '@/shared/state/authStore';
-import { LoadingView } from '@/shared/ui/Primitives';
+import { Banner, Button, Card, LoadingView, PageHeader, Screen } from '@/shared/ui/Primitives';
 import { colors } from '@/shared/ui/theme';
 
 export default function ConsumerLayout() {
+  const router = useRouter();
   const { isHydrated, profile } = useAuthStore();
+  const logout = useLogoutMutation();
 
   if (!isHydrated) return <LoadingView />;
   if (!profile) return <Redirect href="/login" />;
   if (profile.role !== 'consumer') {
     return <Redirect href={profile.role === 'rider' ? '/rider' : '/admin/dashboard'} />;
+  }
+
+  if (Platform.OS === 'web') {
+    return (
+      <Screen maxWidth={520}>
+        <PageHeader
+          title="Worli Dairy Mobile App"
+          subtitle="Consumer and Rider portals run on the Android Mobile App"
+        />
+        <Card>
+          <Banner
+            tone="info"
+            title="Web is dedicated to Admin Console"
+            message={`You are signed in as Consumer (${profile.phone}). Install the Android APK to test the Consumer & Rider mobile experience, or sign out to log into the Admin Web Panel.`}
+          />
+          <Button
+            label="Sign Out & Switch to Admin"
+            leftIcon="log-out-outline"
+            loading={logout.isPending}
+            onPress={async () => {
+              await logout.mutateAsync();
+              router.replace('/login');
+            }}
+          />
+        </Card>
+      </Screen>
+    );
   }
 
   return (

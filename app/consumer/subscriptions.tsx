@@ -44,7 +44,9 @@ const WEEKDAY_LABELS = [
 
 export default function ConsumerSubscriptionsScreen() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 720;
+  const isTablet = width >= 640 && width < 1024;
+  const isDesktop = width >= 1024;
+  const isWide = width >= 640;
   const { data: subsData, isLoading: subsLoading } = useMySubscriptions();
   const { data: products, isLoading: catLoading } = useCatalogue();
 
@@ -134,7 +136,7 @@ export default function ConsumerSubscriptionsScreen() {
           ) : (
             subsData?.subscriptions.map((sub) => (
               <Card key={sub.id}>
-                <View style={styles.between}>
+                <View style={styles.planHeader}>
                   <View style={styles.rowCenter}>
                     <View style={styles.prodIcon}>
                       <Ionicons
@@ -224,7 +226,10 @@ export default function ConsumerSubscriptionsScreen() {
       {tab === 'catalogue' ? (
         <View style={[styles.catGrid, isWide && styles.catGridWide]}>
           {(products ?? []).map((prod) => (
-            <Card key={prod.id} style={isWide ? styles.catCardWide : undefined}>
+            <Card
+              key={prod.id}
+              style={isDesktop ? styles.catCardDesktop : isTablet ? styles.catCardWide : undefined}
+            >
               <View style={styles.between}>
                 <View style={styles.rowCenter}>
                   <View style={styles.prodIcon}>
@@ -443,12 +448,14 @@ const styles = StyleSheet.create({
   prodName: { fontSize: 15, fontWeight: '700', color: colors.text },
   price: { fontSize: 19, fontWeight: '900', color: colors.primary, fontVariant: ['tabular-nums'] },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  rowCenter: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  rowCenter: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1, minWidth: 180 },
+  planHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, flexWrap: 'wrap' },
   flex1: { flex: 1 },
   catGrid: { gap: spacing.md },
   catGridWide: { flexDirection: 'row', flexWrap: 'wrap' },
-  catCardWide: { width: '48.8%' },
+  catCardWide: { width: '48.6%' },
+  catCardDesktop: { width: '32%' },
   catFooter: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm, marginTop: 4 },
   extrasCol: { gap: spacing.md },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

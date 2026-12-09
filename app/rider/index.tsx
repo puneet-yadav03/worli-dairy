@@ -215,20 +215,20 @@ export default function RiderRouteScreen() {
               ) : null}
 
               {tab === 'today' && stop.order_id ? (
-                <View style={styles.btnRow}>
+                <View style={styles.actionsWrap}>
                   {stop.lat != null && stop.lng != null ? (
                     <Button
-                      label="Nav"
+                      label="Navigate (Google Maps)"
                       leftIcon="navigate-outline"
                       variant="outline"
-                      size="lg"
+                      size="md"
                       onPress={() => void openGoogleMapsNavigation(stop.lat!, stop.lng!)}
                     />
                   ) : null}
 
                   {displayStatus === 'scheduled' ? (
-                    <>
-                      <View style={styles.flex1}>
+                    <View style={styles.btnRow}>
+                      <View style={styles.flex2}>
                         <Button
                           label="Delivered"
                           leftIcon="checkmark-circle-outline"
@@ -245,15 +245,17 @@ export default function RiderRouteScreen() {
                           }}
                         />
                       </View>
-                      <Button
-                        label="Failed"
-                        leftIcon="close-circle-outline"
-                        variant="danger"
-                        size="lg"
-                        disabled={markNotDelivered.isPending}
-                        onPress={() => router.push(`/rider/stop/${stop.order_id}` as never)}
-                      />
-                    </>
+                      <View style={styles.flex1}>
+                        <Button
+                          label="Failed"
+                          leftIcon="close-circle-outline"
+                          variant="danger"
+                          size="lg"
+                          disabled={markNotDelivered.isPending}
+                          onPress={() => router.push(`/rider/stop/${stop.order_id}` as never)}
+                        />
+                      </View>
+                    </View>
                   ) : null}
                 </View>
               ) : null}
@@ -306,6 +308,8 @@ const styles = StyleSheet.create({
   },
   itemText: { color: colors.riderText, fontSize: 14, fontWeight: '700' },
   rejectMsg: { color: colors.riderDanger, fontSize: 12, fontWeight: '700', marginTop: 4 },
-  btnRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
-  flex1: { flex: 1 }
+  actionsWrap: { gap: spacing.sm, marginTop: spacing.md },
+  btnRow: { flexDirection: 'row', gap: spacing.sm },
+  flex1: { flex: 1 },
+  flex2: { flex: 1.5 }
 });

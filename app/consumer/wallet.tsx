@@ -25,6 +25,7 @@ const PRESET_RUPEES = [500, 1000, 2000, 5000];
 export default function ConsumerWalletScreen() {
   const { width } = useWindowDimensions();
   const isWide = width >= 760;
+  const isCompact = width < 380;
   const { data: wallet, isLoading } = useWalletSummary();
   const [rupeesInput, setRupeesInput] = useState('2000');
   const amountPaise = rupeesToPaise(Math.max(0, Number(rupeesInput) || 0));
@@ -64,7 +65,9 @@ export default function ConsumerWalletScreen() {
               </Text>
             </View>
           </View>
-          <Text style={styles.balance}>{formatPaise(wallet?.balance_paise ?? 0, true)}</Text>
+          <Text style={[styles.balance, isCompact && styles.balanceCompact]}>
+            {formatPaise(wallet?.balance_paise ?? 0, true)}
+          </Text>
           <Text style={styles.heroHint}>
             Daily deliveries debit automatically upon rider proof.
           </Text>
@@ -209,6 +212,7 @@ const styles = StyleSheet.create({
   },
   coverageText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   balance: { fontSize: 36, fontWeight: '900', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
+  balanceCompact: { fontSize: 28 },
   heroHint: { fontSize: 12, color: '#CBD5E1' },
   heading: { fontSize: 18, fontWeight: '800', color: colors.text, marginTop: 4 },
   sectionTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
@@ -222,6 +226,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     paddingHorizontal: 14,
     paddingVertical: 8,
+    minWidth: '22%',
+    flexGrow: 1,
+    alignItems: 'center',
     backgroundColor: colors.surfaceAlt
   },
   chipActive: { borderColor: colors.primary, backgroundColor: colors.primary },

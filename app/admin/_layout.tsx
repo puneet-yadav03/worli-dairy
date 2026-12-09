@@ -3,8 +3,9 @@ import { Redirect, Slot, usePathname, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useLogoutMutation } from '@/features/auth/hooks/useAuth';
 import { useAuthStore } from '@/shared/state/authStore';
-import { Badge, LoadingView } from '@/shared/ui/Primitives';
+import { Badge, Banner, Button, Card, LoadingView, PageHeader, Screen } from '@/shared/ui/Primitives';
 import { colors, radii, spacing } from '@/shared/ui/theme';
 
 const ADMIN_NAV = [
@@ -20,6 +21,7 @@ const ADMIN_NAV = [
 
 export default function AdminLayout() {
   const { isHydrated, profile, clear } = useAuthStore();
+  const logout = useLogoutMutation();
   const { width } = useWindowDimensions();
   const isWide = width >= 768;
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -30,6 +32,33 @@ export default function AdminLayout() {
   if (!profile) return <Redirect href="/login" />;
   if (profile.role !== 'admin') {
     return <Redirect href={profile.role === 'rider' ? '/rider' : '/consumer'} />;
+  }
+
+  if (Platform.OS !== 'web') {
+    return (
+      <Screen maxWidth={480}>
+        <PageHeader
+          title="Admin Console Runs on Web"
+          subtitle="This mobile app is dedicated to Consumer & Rider workflows"
+        />
+        <Card>
+          <Banner
+            tone="info"
+            title="Open the Web Admin Panel"
+            message="Open https://worli-assignment.vercel.app in your browser for the full Admin Console, or sign out to log in as a Consumer or Rider on mobile."
+          />
+          <Button
+            label="Sign Out & Switch to Mobile User"
+            leftIcon="log-out-outline"
+            loading={logout.isPending}
+            onPress={async () => {
+              await logout.mutateAsync();
+              router.replace('/login');
+            }}
+          />
+        </Card>
+      </Screen>
+    );
   }
 
   const currentNav = ADMIN_NAV.find((n) => pathname === n.href) ?? ADMIN_NAV[0];

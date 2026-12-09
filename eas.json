@@ -9,17 +9,32 @@
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://gtfklxhbvhelnjpxastx.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_kO4aHlbRpqWs4AsxE6wdzw_ya6MjM_z",
+        "EXPO_PUBLIC_RAZORPAY_KEY_ID": "rzp_test_U96Xb9bUZupwjJ"
       }
     },
     "preview": {
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://gtfklxhbvhelnjpxastx.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_kO4aHlbRpqWs4AsxE6wdzw_ya6MjM_z",
+        "EXPO_PUBLIC_RAZORPAY_KEY_ID": "rzp_test_U96Xb9bUZupwjJ"
       }
     },
     "production": {
       "android": {
         "buildType": "app-bundle"
+      },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://gtfklxhbvhelnjpxastx.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_kO4aHlbRpqWs4AsxE6wdzw_ya6MjM_z",
+        "EXPO_PUBLIC_RAZORPAY_KEY_ID": "rzp_test_U96Xb9bUZupwjJ"
       }
     }
   },

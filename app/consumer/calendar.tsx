@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useDeliveryCalendar } from '@/features/deliveries/hooks/useCalendar';
 import { CalendarDay } from '@/features/deliveries/schemas/calendarSchemas';
 import { formatPaise } from '@/shared/lib/money';
@@ -24,6 +24,8 @@ const STATUS_STYLE: Record<CalendarDay['status'], { bg: string; fg: string; labe
 };
 
 export default function ConsumerCalendarScreen() {
+  const { width } = useWindowDimensions();
+  const isCompact = width < 380;
   const today = todayIstDateStr();
   const initialMonth = today.slice(0, 7);
   const [month, setMonth] = useState(initialMonth);
@@ -73,8 +75,8 @@ export default function ConsumerCalendarScreen() {
         </View>
 
         <View style={styles.weekHeader}>
-          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => (
-            <Text key={d} style={styles.weekLabel}>
+          {(isCompact ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']).map((d, idx) => (
+            <Text key={idx} style={styles.weekLabel}>
               {d}
             </Text>
           ))}
@@ -82,7 +84,7 @@ export default function ConsumerCalendarScreen() {
 
         <View style={styles.grid}>
           {Array.from({ length: leadingBlanks }).map((_, i) => (
-            <View key={`b-${i}`} style={styles.cellBlank} />
+            <View key={`b-${i}`} style={[styles.cellBlank, isCompact && styles.cellCompact]} />
           ))}
           {days.map((day) => {
             const st = STATUS_STYLE[day.status];
@@ -95,6 +97,7 @@ export default function ConsumerCalendarScreen() {
                 onPress={() => setSelectedDay(day)}
                 style={[
                   styles.cell,
+                  isCompact && styles.cellCompact,
                   {
                     backgroundColor: st.bg,
                     borderColor: isSel ? colors.primary : isToday ? colors.accent : colors.border,
@@ -181,6 +184,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2
+  },
+  cellCompact: {
+    height: 38
   },
   cellNum: { fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] },
   dot: { width: 5, height: 5, borderRadius: 2.5 },

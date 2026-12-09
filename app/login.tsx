@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useLoginMutation } from '@/features/auth/hooks/useAuth';
 import { useAuthStore } from '@/shared/state/authStore';
 import { UserRole } from '@/shared/types/database';
@@ -29,7 +29,7 @@ const PORTALS: Record<
   consumer: {
     title: 'Consumer App',
     subtitle: 'Daily milk plans, skips, calendar & wallet',
-    badge: 'Mobile + Web',
+    badge: 'Mobile App',
     icon: 'home',
     accounts: [
       { label: 'Active Consumer', phone: '+919000000001' },
@@ -57,8 +57,11 @@ const PORTALS: Record<
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
+  const isCompact = width < 380;
+  const isWeb = Platform.OS === 'web';
   const profile = useAuthStore((s) => s.profile);
-  const initialPortal: UserRole = Platform.OS === 'web' ? 'admin' : 'consumer';
+  const initialPortal: UserRole = isWeb ? 'admin' : 'consumer';
   const [portal, setPortal] = useState<UserRole>(initialPortal);
   const [phone, setPhone] = useState(PORTALS[initialPortal].accounts[0]!.phone);
   const [otp, setOtp] = useState('123456');
@@ -91,24 +94,27 @@ export default function LoginScreen() {
   const activePortal = PORTALS[portal];
 
   return (
-    <Screen maxWidth={460} style={styles.container}>
+    <Screen maxWidth={460} style={[styles.container, isCompact && styles.containerCompact]}>
       <View style={styles.brandHero}>
         <View style={[styles.logoBadge, heroShadow]}>
           <Ionicons name="water" size={28} color="#FFFFFF" />
         </View>
         <Text style={styles.title}>Worli Dairy</Text>
-        <Text style={styles.subtitle}>Farm-fresh milk delivered before 7:00 AM IST</Text>
+        <Text style={styles.subtitle}>
+          {isWeb ? 'Operations Admin Web Console' : 'Farm-fresh milk delivered before 7:00 AM IST'}
+        </Text>
       </View>
 
-      <SegmentedControl
-        value={portal}
-        onChange={selectPortal}
-        options={[
-          { value: 'consumer', label: 'Consumer' },
-          { value: 'rider', label: 'Rider' },
-          { value: 'admin', label: 'Admin Web' }
-        ]}
-      />
+      {!isWeb ? (
+        <SegmentedControl
+          value={portal === 'rider' ? 'rider' : 'consumer'}
+          onChange={selectPortal}
+          options={[
+            { value: 'consumer', label: 'Consumer' },
+            { value: 'rider', label: 'Rider' }
+          ]}
+        />
+      ) : null}
 
       <Card style={styles.card}>
         <View style={styles.cardHeader}>
@@ -121,13 +127,6 @@ export default function LoginScreen() {
           </View>
           <Badge label={activePortal.badge} tone="primary" />
         </View>
-
-        {portal === 'rider' && Platform.OS === 'web' ? (
-          <Banner
-            tone="warning"
-            message="Rider offline SQLite queue is built for the Android APK; web preview uses temporary storage."
-          />
-        ) : null}
 
         <Field
           label="Phone Number"
@@ -162,7 +161,7 @@ export default function LoginScreen() {
       <Card style={styles.quickCard}>
         <View style={styles.quickHeader}>
           <Ionicons name="flash-outline" size={16} color={colors.primary} />
-          <Text style={styles.quickTitle}>Quick Test Accounts · OTP 123456</Text>
+          <Text style={styles.quickTitle}>Test Accounts · OTP 123456</Text>
         </View>
         <View style={styles.quickGrid}>
           {activePortal.accounts.map((acc) => {
@@ -191,6 +190,9 @@ const styles = StyleSheet.create({
   container: {
     paddingTop: 32
   },
+  containerCompact: {
+    paddingTop: 16
+  },
   brandHero: { alignItems: 'center', marginBottom: spacing.sm },
   logoBadge: {
     width: 56,
@@ -202,7 +204,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm
   },
   title: { fontSize: 28, fontWeight: '900', color: colors.text, letterSpacing: -0.5 },
-  subtitle: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
+  subtitle: { fontSize: 13, color: colors.textMuted, marginTop: 2, textAlign: 'center' },
   card: { gap: spacing.md },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   portalIconWrap: {
@@ -227,7 +229,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     backgroundColor: colors.surface,
-    minWidth: '47%',
+    minWidth: 140,
     flex: 1
   },
   quickChipActive: {
